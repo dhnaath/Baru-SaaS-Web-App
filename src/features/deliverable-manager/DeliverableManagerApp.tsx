@@ -16,6 +16,7 @@ import { useDeliverableStore } from "./store";
 import { DeliverableStatus, ApprovalDecision } from "./types";
 import { useShellSections } from "@/app/shell-sections";
 import { ShellHeader } from "@/app/shell-header";
+import { getCurrentSession } from "@/core/session";
 
 type ViewTab = "board" | "detail" | "requirements" | "submissions" | "approvals" | "by_project" | "stats";
 
@@ -419,7 +420,7 @@ export function DeliverableManagerApp() {
                     >
                       <div className="flex items-start gap-3">
                         <button
-                          onClick={() => toggleRequirementStatus(currentDeliverable.id, req.id, "Andi Pratama")}
+                          onClick={() => toggleRequirementStatus(currentDeliverable.id, req.id, getCurrentSession()?.name || "Pengguna")}
                           className="mt-0.5 text-muted-foreground hover:text-teal-400 transition"
                         >
                           {req.status === "met" ? (
@@ -532,7 +533,7 @@ export function DeliverableManagerApp() {
                     onClick={() => {
                       if (!newSubFileName.trim()) return;
                       createSubmission(currentDeliverable.id, {
-                        submittedBy: "Andi Pratama",
+                        submittedBy: getCurrentSession()?.name || "Pengguna",
                         fileRefs: [{ name: newSubFileName, size: newSubFileSize }],
                         note: newSubNote,
                         status: "pending_review",

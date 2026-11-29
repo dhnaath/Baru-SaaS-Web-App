@@ -1,4 +1,6 @@
 import React, { useState, useEffect, useMemo } from "react";
+import { loadSanitizedLocalCollection } from "@/core/legacySeed";
+import { LEGACY_KNOWLEDGE_LEARNING_SEED_FINGERPRINTS } from "../legacySeedFingerprints";
 import {
   GraduationCap,
   Plus,
@@ -46,115 +48,10 @@ export interface CourseItem {
   modules: CourseModule[];
 }
 
-const DEFAULT_COURSES: CourseItem[] = [
-  {
-    id: "course_1",
-    title: "Financial Modeling & Valuation Specialization",
-    platform: "Coursera",
-    instructor: "Aswath Damodaran",
-    category: "Keuangan & Valuasi",
-    status: "in_progress",
-    totalLessons: 48,
-    completedLessons: 32,
-    totalHours: 35,
-    completedHours: 24,
-    rating: 5,
-    certificateEarned: false,
-    courseUrl: "https://www.coursera.org/",
-    accentColor: "from-blue-600 to-indigo-700",
-    notes: "Crucial formulas: DCF discount rates and terminal value assumptions.",
-    modules: [
-      { id: "m1", title: "Foundations of Financial Modeling", duration: "8 hrs", completed: true },
-      { id: "m2", title: "Discounted Cash Flow & Sensitivity Analysis", duration: "7 hrs", completed: true },
-      { id: "m3", title: "Structuring Valuation Projects", duration: "5 hrs", completed: true },
-      { id: "m4", title: "Relative Valuation & Comparable Multiples", duration: "9 hrs", completed: false },
-      { id: "m5", title: "Scenario Planning & Reporting", duration: "6 hrs", completed: false },
-    ],
-  },
-  {
-    id: "course_2",
-    title: "Full-Stack System Design & Distributed Architecture",
-    platform: "Frontend Masters / Educative",
-    instructor: "Alex Xu & Primeagen",
-    category: "Software Engineering",
-    status: "in_progress",
-    totalLessons: 30,
-    completedLessons: 18,
-    totalHours: 20,
-    completedHours: 12,
-    rating: 5,
-    certificateEarned: false,
-    courseUrl: "https://frontendmasters.com",
-    accentColor: "from-violet-600 to-purple-800",
-    notes: "Review CAP theorem tradeoffs, Consistent Hashing algorithms, and Kafka partition rebalancing.",
-    modules: [
-      { id: "m201", title: "Scale from Zero to Millions of Users", duration: "3 hrs", completed: true },
-      { id: "m202", title: "Load Balancers, Reverse Proxies & CDN Caching", duration: "4 hrs", completed: true },
-      { id: "m203", title: "Relational vs NoSQL Replication & Sharding", duration: "5 hrs", completed: true },
-      { id: "m204", title: "Message Queues & Event-Driven Architecture", duration: "4 hrs", completed: false },
-      { id: "m205", title: "Rate Limiting & Distributed Locking (Redis)", duration: "4 hrs", completed: false },
-    ],
-  },
-  {
-    id: "course_3",
-    title: "CS50's Introduction to Computer Science",
-    platform: "Harvard Online / edX",
-    instructor: "David J. Malan",
-    category: "Computer Science",
-    status: "completed",
-    totalLessons: 24,
-    completedLessons: 24,
-    totalHours: 40,
-    completedHours: 40,
-    rating: 5,
-    certificateEarned: true,
-    certificateUrl: "https://cs50.harvard.edu/certificates",
-    courseUrl: "https://cs50.harvard.edu/x",
-    accentColor: "from-emerald-600 to-teal-800",
-    notes: "Outstanding foundation in memory management, pointers in C, and algorithmic complexity.",
-    modules: [
-      { id: "m301", title: "Week 0: Scratch & Computational Thinking", duration: "3 hrs", completed: true },
-      { id: "m302", title: "Week 1: C Syntax & Control Flow", duration: "5 hrs", completed: true },
-      { id: "m303", title: "Week 2: Arrays & Memory Structure", duration: "5 hrs", completed: true },
-      { id: "m304", title: "Week 3: Algorithms & Big-O Notation", duration: "6 hrs", completed: true },
-      { id: "m305", title: "Week 4: Memory, Pointers & Hexadecimal", duration: "7 hrs", completed: true },
-      { id: "m306", title: "Week 5: Data Structures (Linked Lists & Trees)", duration: "7 hrs", completed: true },
-      { id: "m307", title: "Final Project Demonstration", duration: "7 hrs", completed: true },
-    ],
-  },
-  {
-    id: "course_4",
-    title: "Modern UI/UX Design with Figma to Production",
-    platform: "Udemy",
-    instructor: "Daniel Walter Scott",
-    category: "Design",
-    status: "want_to_take",
-    totalLessons: 36,
-    completedLessons: 0,
-    totalHours: 18,
-    completedHours: 0,
-    rating: 4,
-    certificateEarned: false,
-    accentColor: "from-amber-500 to-orange-700",
-    notes: "Recommended by senior design team for auto-layout v5 and design token variable sync.",
-    modules: [
-      { id: "m401", title: "Design Systems & Token Architecture", duration: "4 hrs", completed: false },
-      { id: "m402", title: "Advanced Auto-Layout & Component Variants", duration: "5 hrs", completed: false },
-      { id: "m403", title: "Interactive Micro-Animations & Smart Animate", duration: "5 hrs", completed: false },
-      { id: "m404", title: "Developer Handoff & Redlines", duration: "4 hrs", completed: false },
-    ],
-  },
-];
+const DEFAULT_COURSES: CourseItem[] = [];
 
 export function CoursesView() {
-  const [courses, setCourses] = useState<CourseItem[]>(() => {
-    try {
-      const saved = localStorage.getItem("client_os_courses_data");
-      return saved ? JSON.parse(saved) : DEFAULT_COURSES;
-    } catch {
-      return DEFAULT_COURSES;
-    }
-  });
+  const [courses, setCourses] = useState<CourseItem[]>(() => loadSanitizedLocalCollection<CourseItem>("client_os_courses_data", LEGACY_KNOWLEDGE_LEARNING_SEED_FINGERPRINTS.courses));
 
   const [filterTab, setFilterTab] = useState<"all" | "in_progress" | "completed" | "want_to_take">("all");
   const [searchQuery, setSearchQuery] = useState("");

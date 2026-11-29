@@ -16,6 +16,33 @@ export const LEGACY_DYNAMIC_SEED_FIELDS: ReadonlySet<string> = new Set([
   "contributedAt",
 ]);
 
+/** Extended timestamp field set for stores whose legacy seeds generated dynamic runtime timestamps. */
+export const DYNAMIC_RUNTIME_TIMESTAMP_FIELDS: ReadonlySet<string> = new Set([
+  ...LEGACY_DYNAMIC_SEED_FIELDS,
+  "startedAt",
+  "endedAt",
+  "scheduledAt",
+  "timestamp",
+  "clippedAt",
+  "checkedAt",
+  "startDate",
+  "endDate",
+  "date",
+  "lastCompletedDate",
+  "occurredAt",
+  "snoozedUntil",
+  "acknowledgedAt",
+  "targetAt",
+  "reachedAt",
+  "publishedAt",
+  "dayPlanId",
+  "sentAt",
+  "concludedAt",
+  "accessedAt",
+  "extractedAt",
+  "capturedAt",
+]);
+
 export function stableStringify(value: unknown, ignoredKeys: ReadonlySet<string> = new Set()): string {
   if (Array.isArray(value)) return `[${value.map((item) => stableStringify(item, ignoredKeys)).join(",")}]`;
   if (value && typeof value === "object") {
@@ -50,3 +77,44 @@ export function filterExactSeedRecords<T extends { id?: unknown }>(
     return !expected || getRecordFingerprint(record, ignoredKeys) !== expected;
   });
 }
+
+/** Variant of filterExactSeedRecords for collections keyed by composite or non-`id` identities. */
+export function filterExactSeedRecordsByKey<T>(
+  records: readonly T[],
+  getKey: (record: T) => string | undefined,
+  fingerprints: Readonly<Record<string, string>> | undefined,
+  ignoredKeys: ReadonlySet<string> = new Set(),
+): T[] {
+  if (!fingerprints) return [...records];
+  return records.filter((record) => {
+    if (!record) return true;
+    const key = getKey(record);
+    if (!key) return true;
+    const expected = fingerprints[key];
+    return !expected || getRecordFingerprint(record, ignoredKeys) !== expected;
+  });
+}
+
+/**
+ * Safely loads a locally persisted user collection, defaulting to `[]` and removing
+ * ONLY records that match an exact legacy seed fingerprint (preserving edited/user records).
+ */
+export function loadSanitizedLocalCollection<T extends { id?: unknown }>(
+  storageKey: string,
+  fingerprints: Readonly<Record<string, string>> | undefined,
+  ignoredKeys: ReadonlySet<string> = new Set(),
+  readFn?: (key: string) => string | null,
+): T[] {
+  if (typeof window === "undefined") return [];
+  try {
+    const saved = readFn ? readFn(storageKey) : window.localStorage.getItem(storageKey);
+    if (!saved) return [];
+    const parsed = JSON.parse(saved);
+    if (!Array.isArray(parsed)) return [];
+    return filterExactSeedRecords(parsed as T[], fingerprints, ignoredKeys);
+  } catch {
+    return [];
+  }
+}
+
+

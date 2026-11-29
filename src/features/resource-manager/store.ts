@@ -1,6 +1,8 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { createWorkspaceStorage } from "../../core/persistStorage";
+import { filterExactSeedRecords } from "../../core/legacySeed";
+import { LEGACY_RESOURCE_SEED_FINGERPRINTS } from "./legacySeedFingerprints";
 import {
   Resource,
   Allocation,
@@ -27,179 +29,11 @@ interface ResourceStore {
   setSelectedResourceId: (id: string | null) => void;
 }
 
-const INITIAL_RESOURCES: Resource[] = [
-  {
-    id: "res-01",
-    name: "Budi Santoso (Delivery Lead)",
-    type: "person",
-    capacityUnit: "jam/minggu",
-    totalCapacity: 40,
-    isExclusive: false,
-    personRef: "per-01",
-    notes: "Kapasitas konsultan senior full-time",
-    createdAt: "2026-08-01T00:00:00Z",
-  },
-  {
-    id: "res-02",
-    name: "Siti Rahmawati (Lead Architect)",
-    type: "person",
-    capacityUnit: "jam/minggu",
-    totalCapacity: 40,
-    isExclusive: false,
-    personRef: "per-02",
-    notes: "Kapasitas arsitek cloud & keamanan",
-    createdAt: "2026-08-01T00:00:00Z",
-  },
-  {
-    id: "res-03",
-    name: "Ruang Rapat Utama (Boardroom Alpha)",
-    type: "room",
-    capacityUnit: "slot jam",
-    totalCapacity: 8,
-    isExclusive: true,
-    notes: "Kapasitas 16 orang, layar proyektor 4K & Zoom Rooms",
-    createdAt: "2026-08-05T00:00:00Z",
-  },
-  {
-    id: "res-04",
-    name: "Mobil Operasional Innova Zenix #01",
-    type: "vehicle",
-    capacityUnit: "unit",
-    totalCapacity: 1,
-    isExclusive: true,
-    notes: "Kendaraan operasional dinas luar kota / kunjungan klien",
-    createdAt: "2026-08-10T00:00:00Z",
-  },
-  {
-    id: "res-05",
-    name: "Budget Proyek Transformasi Digital Q4",
-    type: "budget",
-    capacityUnit: "Rp",
-    totalCapacity: 500000000,
-    isExclusive: false,
-    notes: "Alokasi batas atas pagu anggaran belanja modal & operasional",
-    createdAt: "2026-08-15T00:00:00Z",
-  },
-  {
-    id: "res-06",
-    name: "Lisensi Figma Enterprise",
-    type: "software_license",
-    capacityUnit: "seat",
-    totalCapacity: 15,
-    isExclusive: false,
-    notes: "Langganan tahunan paket Figma Org / Enterprise",
-    createdAt: "2026-08-20T00:00:00Z",
-  },
-  {
-    id: "res-07",
-    name: "MacBook Pro M3 Pro (Lab Test Unit)",
-    type: "equipment",
-    capacityUnit: "unit",
-    totalCapacity: 1,
-    isExclusive: true,
-    notes: "Laptop pengujian build staging & performance benchmark",
-    createdAt: "2026-08-22T00:00:00Z",
-  },
-];
+const INITIAL_RESOURCES: Resource[] = [];
 
-const INITIAL_ALLOCATIONS: Allocation[] = [
-  {
-    id: "alloc-01",
-    resourceId: "res-01",
-    resourceName: "Budi Santoso (Delivery Lead)",
-    allocatedToType: "project",
-    allocatedToId: "prj-01",
-    allocatedToTitle: "Implementasi Core Banking Mandiri",
-    amount: 25,
-    periodStart: "2026-09-21",
-    periodEnd: "2026-09-27",
-    status: "active",
-  },
-  {
-    id: "alloc-02",
-    resourceId: "res-01",
-    resourceName: "Budi Santoso (Delivery Lead)",
-    allocatedToType: "project",
-    allocatedToId: "prj-02",
-    allocatedToTitle: "Audit ISO 27001 Data Privacy",
-    amount: 20, // 25 + 20 = 45 > 40! Overallocated!
-    periodStart: "2026-09-21",
-    periodEnd: "2026-09-27",
-    status: "active",
-  },
-  {
-    id: "alloc-03",
-    resourceId: "res-02",
-    resourceName: "Siti Rahmawati (Lead Architect)",
-    allocatedToType: "project",
-    allocatedToId: "prj-01",
-    allocatedToTitle: "Implementasi Core Banking Mandiri",
-    amount: 30,
-    periodStart: "2026-09-21",
-    periodEnd: "2026-09-27",
-    status: "active",
-  },
-  {
-    id: "alloc-04",
-    resourceId: "res-03",
-    resourceName: "Ruang Rapat Utama (Boardroom Alpha)",
-    allocatedToType: "task",
-    allocatedToId: "tsk-01",
-    allocatedToTitle: "Kickoff Transformasi Digital Eksekutif",
-    amount: 2,
-    periodStart: "2026-09-25T09:00",
-    periodEnd: "2026-09-25T11:00",
-    status: "active",
-  },
-  {
-    id: "alloc-05",
-    resourceId: "res-03",
-    resourceName: "Ruang Rapat Utama (Boardroom Alpha)",
-    allocatedToType: "task",
-    allocatedToId: "tsk-02",
-    allocatedToTitle: "Tinjauan Arsitektur Vendor Cloud",
-    amount: 2,
-    periodStart: "2026-09-25T10:00", // Overlaps with alloc-04!
-    periodEnd: "2026-09-25T12:00",
-    status: "active",
-  },
-  {
-    id: "alloc-06",
-    resourceId: "res-05",
-    resourceName: "Budget Proyek Transformasi Digital Q4",
-    allocatedToType: "project",
-    allocatedToId: "prj-01",
-    allocatedToTitle: "Implementasi Core Banking Mandiri",
-    amount: 285000000,
-    periodStart: "2026-09-01",
-    periodEnd: "2026-12-31",
-    status: "active",
-  },
-  {
-    id: "alloc-07",
-    resourceId: "res-06",
-    resourceName: "Lisensi Figma Enterprise",
-    allocatedToType: "project",
-    allocatedToId: "prj-01",
-    allocatedToTitle: "Design System Perbankan",
-    amount: 8,
-    periodStart: "2026-09-01",
-    periodEnd: "2026-10-31",
-    status: "active",
-  },
-];
+const INITIAL_ALLOCATIONS: Allocation[] = [];
 
-const INITIAL_CONFLICTS: ConflictRecord[] = [
-  {
-    id: "conf-01",
-    resourceId: "res-03",
-    resourceName: "Ruang Rapat Utama (Boardroom Alpha)",
-    conflictingAllocationIds: ["alloc-04", "alloc-05"],
-    detectedAt: "2026-09-24T08:00:00Z",
-    resolved: false,
-    resolutionNote: "Slot tumpang tindih antara 10:00 - 11:00 pada tanggal 25 September.",
-  },
-];
+const INITIAL_CONFLICTS: ConflictRecord[] = [];
 
 export const useResourceStore = create<ResourceStore>()(
   persist(
@@ -311,6 +145,16 @@ export const useResourceStore = create<ResourceStore>()(
     {
       name: "ecosystem-resource-manager-storage",
       storage: createWorkspaceStorage(),
+      version: 1,
+      migrate: (persistedState: unknown) => {
+        const state = (persistedState || {}) as Partial<ResourceStore>;
+        return {
+          ...state,
+          resources: filterExactSeedRecords(Array.isArray(state.resources) ? state.resources : [], LEGACY_RESOURCE_SEED_FINGERPRINTS.resources),
+          allocations: filterExactSeedRecords(Array.isArray(state.allocations) ? state.allocations : [], LEGACY_RESOURCE_SEED_FINGERPRINTS.allocations),
+          conflicts: filterExactSeedRecords(Array.isArray(state.conflicts) ? state.conflicts : [], LEGACY_RESOURCE_SEED_FINGERPRINTS.conflicts),
+        } as ResourceStore;
+      },
     }
   )
 );

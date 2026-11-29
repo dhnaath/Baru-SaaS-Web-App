@@ -1,4 +1,6 @@
 import React, { useState, useEffect, useMemo, useRef } from "react";
+import { loadSanitizedLocalCollection } from "@/core/legacySeed";
+import { LEGACY_SOCIAL_NETWORKS_SEED_FINGERPRINTS } from "../legacySeedFingerprints";
 import {
   Users,
   Plus,
@@ -54,106 +56,12 @@ const AVATAR_COLORS = [
   "from-cyan-500 to-blue-600",
 ];
 
-const INITIAL_CONTACTS: ContactItem[] = [
-  {
-    id: "cnt-1",
-    name: "Bambang Prasetyo, S.E.",
-    title: "Direktur Utama",
-    company: "PT Digital Sinergi Nusantara",
-    category: "Klien",
-    labels: ["VIP", "Aktif", "Mitra Strategis"],
-    email: "bambang.prasetyo@digitalsinergi.co.id",
-    phone: "+62 812-3456-7890",
-    whatsapp: "6281234567890",
-    website: "https://digitalsinergi.co.id",
-    address: "Sudirman Central Business District (SCBD), Jakarta Selatan",
-    notes: "Klien retainer tahunan untuk transformasi ERP dan arsitektur data. Diskusi evaluasi kuartalan setiap awal bulan.",
-    isFavorite: true,
-    createdAt: "2026-01-15T09:00:00.000Z",
-    avatarColor: "from-blue-500 to-indigo-600",
-  },
-  {
-    id: "cnt-2",
-    name: "Dr. Nadia Kartika",
-    title: "Head of Strategy & Investment",
-    company: "Ventura Nusantara Capital",
-    category: "Investor",
-    labels: ["VIP", "Hangat (Warm)"],
-    email: "nadia.kartika@venturacap.id",
-    phone: "+62 811-9876-5432",
-    whatsapp: "6281198765432",
-    website: "https://venturacap.id",
-    address: "Mega Kuningan Barat, Kav. E4, Jakarta",
-    notes: "Tertarik pada diversifikasi portofolio komoditas logistik dan SaaS muamalah syariah.",
-    isFavorite: true,
-    createdAt: "2026-02-10T14:30:00.000Z",
-    avatarColor: "from-purple-500 to-violet-600",
-  },
-  {
-    id: "cnt-3",
-    name: "Ir. Hendra Gunawan",
-    title: "Chief Procurement Officer",
-    company: "PT Global Agro Mandiri",
-    category: "Vendor",
-    labels: ["Prioritas", "Mitra Strategis"],
-    email: "hendra.gunawan@globalagro.com",
-    phone: "+62 813-8822-1199",
-    whatsapp: "6281388221199",
-    website: "https://globalagro.com",
-    address: "Kawasan Industri MM2100, Cikarang Barat, Bekasi",
-    notes: "Penyedia pasokan komoditas kopi dan rempah kualitas ekspor grade A. Pembayaran tempo 30 hari.",
-    isFavorite: false,
-    createdAt: "2026-03-01T11:15:00.000Z",
-    avatarColor: "from-emerald-500 to-teal-600",
-  },
-  {
-    id: "cnt-4",
-    name: "Sarah Wijaya",
-    title: "Founder & Creative Lead",
-    company: "Studio Aksara Visual",
-    category: "Partner",
-    labels: ["Follow-up", "Aktif"],
-    email: "sarah@aksaravisual.design",
-    phone: "+62 819-0123-4567",
-    whatsapp: "6281901234567",
-    website: "https://aksaravisual.design",
-    address: "Jalan Dago Atas No. 88, Bandung",
-    notes: "Partner desain visual korporat dan branding katalog produk klien.",
-    isFavorite: false,
-    createdAt: "2026-03-08T16:00:00.000Z",
-    avatarColor: "from-rose-500 to-pink-600",
-  },
-  {
-    id: "cnt-5",
-    name: "Rian Fadhillah",
-    title: "VP Operations",
-    company: "Logistik Cepat Bersama",
-    category: "Prospek",
-    labels: ["Hangat (Warm)", "Follow-up"],
-    email: "rian.fadhil@logistikcepat.id",
-    phone: "+62 856-7890-1234",
-    whatsapp: "6285678901234",
-    website: "https://logistikcepat.id",
-    address: "Tanjung Priok Logistics Center, Jakarta Utara",
-    notes: "Meminta proposal implementasi kalkulator tarif dan sistem incoterms freight.",
-    isFavorite: false,
-    createdAt: "2026-03-12T10:45:00.000Z",
-    avatarColor: "from-amber-500 to-orange-600",
-  },
-];
+const INITIAL_CONTACTS: ContactItem[] = [];
 
 const STORAGE_KEY = "wira_contacts_database_v2";
 
 export function ContactsView() {
-  const [contacts, setContacts] = useState<ContactItem[]>(() => {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      if (saved) return JSON.parse(saved);
-    } catch {
-      // ignore
-    }
-    return INITIAL_CONTACTS;
-  });
+  const [contacts, setContacts] = useState<ContactItem[]>(() => loadSanitizedLocalCollection<ContactItem>(STORAGE_KEY, LEGACY_SOCIAL_NETWORKS_SEED_FINGERPRINTS.contacts));
 
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedCategory, setSelectedCategory] = useState<string>("Semua");

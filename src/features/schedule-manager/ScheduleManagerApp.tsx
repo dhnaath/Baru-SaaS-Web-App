@@ -1,5 +1,6 @@
 import { ShellHeader } from "@/app/shell-header";
 import { ShellSidebar } from "@/app/shell-sidebar";
+import { getCurrentSession } from "@/core/session";
 import React, { useState, useMemo } from "react";
 import {
   CalendarDays,
@@ -122,7 +123,7 @@ export function ScheduleManagerApp() {
     requestException({
       ownerType: "person",
       ownerId: excPersonId,
-      ownerName: person?.fullName || "Budi Santoso",
+      ownerName: person?.fullName || getCurrentSession()?.name || "Pengguna",
       date: excDate,
       type: excType,
       note: excNote.trim(),
@@ -142,7 +143,7 @@ export function ScheduleManagerApp() {
 
     assignShift({
       personId: assignPersonId,
-      personName: person?.fullName || "Dhia Pratama",
+      personName: person?.fullName || getCurrentSession()?.name || "Pengguna",
       shiftId: assignShiftId,
       shiftName: shift?.name || "Shift Pagi",
       date: assignDate,

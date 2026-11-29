@@ -1,6 +1,8 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { createWorkspaceStorage } from "../../core/persistStorage";
+import { filterExactSeedRecords } from "../../core/legacySeed";
+import { LEGACY_SCHEDULE_SEED_FINGERPRINTS } from "./legacySeedFingerprints";
 import {
   WorkSchedule,
   Shift,
@@ -46,44 +48,7 @@ const DEFAULT_WEEKLY_HOURS: DayWorkingHours[] = [
   { day: "Sun", start: null, end: null },
 ];
 
-const INITIAL_SCHEDULES: WorkSchedule[] = [
-  {
-    id: "ws-01",
-    ownerType: "person",
-    ownerId: "per-01",
-    ownerName: "Budi Santoso",
-    pattern: {
-      type: "fixed_weekly",
-      weeklyHours: DEFAULT_WEEKLY_HOURS,
-    },
-    timezone: "Asia/Jakarta",
-    effectiveFrom: "2026-01-01",
-  },
-  {
-    id: "ws-02",
-    ownerType: "person",
-    ownerId: "per-02",
-    ownerName: "Siti Rahmawati",
-    pattern: {
-      type: "fixed_weekly",
-      weeklyHours: DEFAULT_WEEKLY_HOURS,
-    },
-    timezone: "Asia/Jakarta",
-    effectiveFrom: "2026-01-01",
-  },
-  {
-    id: "ws-03",
-    ownerType: "person",
-    ownerId: "per-dhia",
-    ownerName: "Dhia Pratama",
-    pattern: {
-      type: "rotating_shift",
-      shiftCycleId: "cycle-3shifts",
-    },
-    timezone: "Asia/Jakarta",
-    effectiveFrom: "2026-01-01",
-  },
-];
+const INITIAL_SCHEDULES: WorkSchedule[] = [];
 
 const INITIAL_SHIFTS: Shift[] = [
   { id: "shift-pagi", name: "Shift Pagi (Early)", startTime: "07:00", endTime: "15:00", breakMinutes: 60 },
@@ -91,68 +56,9 @@ const INITIAL_SHIFTS: Shift[] = [
   { id: "shift-malam", name: "Shift Malam (Graveyard)", startTime: "23:00", endTime: "07:00", breakMinutes: 60 },
 ];
 
-const INITIAL_ASSIGNMENTS: ShiftAssignment[] = [
-  {
-    id: "sa-01",
-    personId: "per-dhia",
-    personName: "Dhia Pratama",
-    shiftId: "shift-pagi",
-    shiftName: "Shift Pagi",
-    date: "2026-09-24",
-    status: "completed",
-  },
-  {
-    id: "sa-02",
-    personId: "per-dhia",
-    personName: "Dhia Pratama",
-    shiftId: "shift-siang",
-    shiftName: "Shift Siang",
-    date: "2026-09-25",
-    status: "scheduled",
-  },
-  {
-    id: "sa-03",
-    personId: "per-02",
-    personName: "Siti Rahmawati",
-    shiftId: "shift-pagi",
-    shiftName: "Shift Pagi",
-    date: "2026-09-26",
-    status: "scheduled",
-  },
-];
+const INITIAL_ASSIGNMENTS: ShiftAssignment[] = [];
 
-const INITIAL_EXCEPTIONS: ScheduleException[] = [
-  {
-    id: "exc-01",
-    ownerType: "person",
-    ownerId: "per-dhia",
-    ownerName: "Dhia Pratama",
-    date: "2026-09-28",
-    type: "leave",
-    status: "approved",
-    note: "Cuti tahunan 1 hari urusan keluarga.",
-  },
-  {
-    id: "exc-02",
-    ownerType: "person",
-    ownerId: "per-02",
-    ownerName: "Siti Rahmawati",
-    date: "2026-09-24",
-    type: "wfh",
-    status: "approved",
-    note: "WFH terjadwal (remote focus sprint).",
-  },
-  {
-    id: "exc-03",
-    ownerType: "person",
-    ownerId: "per-01",
-    ownerName: "Budi Santoso",
-    date: "2026-09-26",
-    type: "overtime",
-    status: "pending",
-    note: "Lembur akhir pekan persiapan go-live.",
-  },
-];
+const INITIAL_EXCEPTIONS: ScheduleException[] = [];
 
 const INITIAL_HOLIDAYS: Holiday[] = [
   { id: "hol-01", name: "Tahun Baru Masehi", date: "2026-01-01", appliesTo: "all" },
@@ -281,6 +187,16 @@ export const useScheduleStore = create<ScheduleStore>()(
     {
       name: "ecosystem-schedule-manager-storage",
       storage: createWorkspaceStorage(),
+      version: 1,
+      migrate: (persistedState: unknown) => {
+        const state = (persistedState || {}) as Partial<ScheduleStore>;
+        return {
+          ...state,
+          schedules: filterExactSeedRecords(Array.isArray(state.schedules) ? state.schedules : [], LEGACY_SCHEDULE_SEED_FINGERPRINTS.schedules),
+          shiftAssignments: filterExactSeedRecords(Array.isArray(state.shiftAssignments) ? state.shiftAssignments : [], LEGACY_SCHEDULE_SEED_FINGERPRINTS.shiftAssignments),
+          exceptions: filterExactSeedRecords(Array.isArray(state.exceptions) ? state.exceptions : [], LEGACY_SCHEDULE_SEED_FINGERPRINTS.exceptions),
+        } as ScheduleStore;
+      },
     }
   )
 );

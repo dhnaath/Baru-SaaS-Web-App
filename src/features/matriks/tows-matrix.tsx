@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Plus, Trash2, Shield, AlertTriangle, Sparkles, TrendingUp } from "lucide-react";
 import { useShellSections } from "@/app/shell-sections";
 
@@ -7,29 +7,52 @@ interface MatrixItem {
   text: string;
 }
 
+interface TowsStorageState {
+  so: MatrixItem[];
+  wo: MatrixItem[];
+  st: MatrixItem[];
+  wt: MatrixItem[];
+}
+
+const TOWS_STORAGE_KEY = "aio_tows_matrix_v1";
+
+function loadTowsState(): TowsStorageState {
+  if (typeof window === "undefined") return { so: [], wo: [], st: [], wt: [] };
+  try {
+    const raw = window.localStorage.getItem(TOWS_STORAGE_KEY);
+    if (!raw) return { so: [], wo: [], st: [], wt: [] };
+    const parsed = JSON.parse(raw) as Partial<TowsStorageState>;
+    return {
+      so: Array.isArray(parsed.so) ? parsed.so : [],
+      wo: Array.isArray(parsed.wo) ? parsed.wo : [],
+      st: Array.isArray(parsed.st) ? parsed.st : [],
+      wt: Array.isArray(parsed.wt) ? parsed.wt : [],
+    };
+  } catch {
+    return { so: [], wo: [], st: [], wt: [] };
+  }
+}
+
 export function TOWSMatrix() {
-  const [soItems, setSoItems] = useState<MatrixItem[]>([
-    { id: "1", text: "Manfaatkan reputasi kuat untuk ekspansi ke pasar regional" },
-    { id: "2", text: "Luncurkan platform digital berbasis keahlian internal" },
-  ]);
-
-  const [woItems, setWoItems] = useState<MatrixItem[]>([
-    { id: "3", text: "Kolaborasi kemitraan untuk menutupi kekurangan kapabilitas dev" },
-    { id: "4", text: "Adopsi otomatisasi proses untuk menghemat biaya operasional" },
-  ]);
-
-  const [stItems, setStItems] = useState<MatrixItem[]>([
-    { id: "5", text: "Perkuat diferensiasi metodologi agar kebal perang harga" },
-    { id: "6", text: "Kunci kontrak jangka panjang dengan klien strategis" },
-  ]);
-
-  const [wtItems, setWtItems] = useState<MatrixItem[]>([
-    { id: "7", text: "Restrukturisasi portofolio produk yang tidak menguntungkan" },
-    { id: "8", text: "Hentikan ekspansi berisiko tinggi sebelum cashflow stabil" },
-  ]);
+  const [initial] = useState<TowsStorageState>(loadTowsState);
+  const [soItems, setSoItems] = useState<MatrixItem[]>(initial.so);
+  const [woItems, setWoItems] = useState<MatrixItem[]>(initial.wo);
+  const [stItems, setStItems] = useState<MatrixItem[]>(initial.st);
+  const [wtItems, setWtItems] = useState<MatrixItem[]>(initial.wt);
 
   const [newItemText, setNewItemText] = useState("");
   const [targetQuadrant, setTargetQuadrant] = useState<"so" | "wo" | "st" | "wt">("so");
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(
+        TOWS_STORAGE_KEY,
+        JSON.stringify({ so: soItems, wo: woItems, st: stItems, wt: wtItems }),
+      );
+    } catch {
+      // ignore quota errors
+    }
+  }, [soItems, woItems, stItems, wtItems]);
 
   const focusQuadrant = (q: "so" | "wo" | "st" | "wt") => {
     setTargetQuadrant(q);
@@ -89,6 +112,12 @@ export function TOWSMatrix() {
     if (quadrant === "wt") setWtItems((prev) => prev.filter((i) => i.id !== id));
   };
 
+  const renderEmpty = (label: string) => (
+    <div className="p-3 rounded-lg border border-dashed border-border/70 bg-background/60 text-xs text-muted-foreground">
+      Belum ada item {label}. Tambahkan rumusan strategi melalui formulir di bawah.
+    </div>
+  );
+
   return (
     <div className="space-y-6">
       {/* 2x2 Grid */}
@@ -102,22 +131,26 @@ export function TOWSMatrix() {
           <p className="text-xs text-muted-foreground">
             Gunakan Kekuatan internal untuk merebut Peluang eksternal.
           </p>
-          <ul className="space-y-2">
-            {soItems.map((item) => (
-              <li
-                key={item.id}
-                className="flex items-start justify-between gap-2 p-2 rounded-lg bg-background border border-border text-xs text-foreground"
-              >
-                <span>{item.text}</span>
-                <button
-                  onClick={() => removeItem("so", item.id)}
-                  className="text-muted-foreground hover:text-destructive shrink-0"
+          {soItems.length === 0 ? (
+            renderEmpty("Strategi SO")
+          ) : (
+            <ul className="space-y-2">
+              {soItems.map((item) => (
+                <li
+                  key={item.id}
+                  className="flex items-start justify-between gap-2 p-2 rounded-lg bg-background border border-border text-xs text-foreground"
                 >
-                  <Trash2 className="size-3.5" />
-                </button>
-              </li>
-            ))}
-          </ul>
+                  <span>{item.text}</span>
+                  <button
+                    onClick={() => removeItem("so", item.id)}
+                    className="text-muted-foreground hover:text-destructive shrink-0"
+                  >
+                    <Trash2 className="size-3.5" />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
 
         {/* WO Strategy */}
@@ -129,22 +162,26 @@ export function TOWSMatrix() {
           <p className="text-xs text-muted-foreground">
             Atasi Kelemahan internal dengan memanfaatkan Peluang eksternal.
           </p>
-          <ul className="space-y-2">
-            {woItems.map((item) => (
-              <li
-                key={item.id}
-                className="flex items-start justify-between gap-2 p-2 rounded-lg bg-background border border-border text-xs text-foreground"
-              >
-                <span>{item.text}</span>
-                <button
-                  onClick={() => removeItem("wo", item.id)}
-                  className="text-muted-foreground hover:text-destructive shrink-0"
+          {woItems.length === 0 ? (
+            renderEmpty("Strategi WO")
+          ) : (
+            <ul className="space-y-2">
+              {woItems.map((item) => (
+                <li
+                  key={item.id}
+                  className="flex items-start justify-between gap-2 p-2 rounded-lg bg-background border border-border text-xs text-foreground"
                 >
-                  <Trash2 className="size-3.5" />
-                </button>
-              </li>
-            ))}
-          </ul>
+                  <span>{item.text}</span>
+                  <button
+                    onClick={() => removeItem("wo", item.id)}
+                    className="text-muted-foreground hover:text-destructive shrink-0"
+                  >
+                    <Trash2 className="size-3.5" />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
 
         {/* ST Strategy */}
@@ -156,22 +193,26 @@ export function TOWSMatrix() {
           <p className="text-xs text-muted-foreground">
             Gunakan Kekuatan internal untuk menangkal Ancaman eksternal.
           </p>
-          <ul className="space-y-2">
-            {stItems.map((item) => (
-              <li
-                key={item.id}
-                className="flex items-start justify-between gap-2 p-2 rounded-lg bg-background border border-border text-xs text-foreground"
-              >
-                <span>{item.text}</span>
-                <button
-                  onClick={() => removeItem("st", item.id)}
-                  className="text-muted-foreground hover:text-destructive shrink-0"
+          {stItems.length === 0 ? (
+            renderEmpty("Strategi ST")
+          ) : (
+            <ul className="space-y-2">
+              {stItems.map((item) => (
+                <li
+                  key={item.id}
+                  className="flex items-start justify-between gap-2 p-2 rounded-lg bg-background border border-border text-xs text-foreground"
                 >
-                  <Trash2 className="size-3.5" />
-                </button>
-              </li>
-            ))}
-          </ul>
+                  <span>{item.text}</span>
+                  <button
+                    onClick={() => removeItem("st", item.id)}
+                    className="text-muted-foreground hover:text-destructive shrink-0"
+                  >
+                    <Trash2 className="size-3.5" />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
 
         {/* WT Strategy */}
@@ -183,52 +224,62 @@ export function TOWSMatrix() {
           <p className="text-xs text-muted-foreground">
             Minimalkan Kelemahan internal dan hindari Ancaman eksternal.
           </p>
-          <ul className="space-y-2">
-            {wtItems.map((item) => (
-              <li
-                key={item.id}
-                className="flex items-start justify-between gap-2 p-2 rounded-lg bg-background border border-border text-xs text-foreground"
-              >
-                <span>{item.text}</span>
-                <button
-                  onClick={() => removeItem("wt", item.id)}
-                  className="text-muted-foreground hover:text-destructive shrink-0"
+          {wtItems.length === 0 ? (
+            renderEmpty("Strategi WT")
+          ) : (
+            <ul className="space-y-2">
+              {wtItems.map((item) => (
+                <li
+                  key={item.id}
+                  className="flex items-start justify-between gap-2 p-2 rounded-lg bg-background border border-border text-xs text-foreground"
                 >
-                  <Trash2 className="size-3.5" />
-                </button>
-              </li>
-            ))}
-          </ul>
+                  <span>{item.text}</span>
+                  <button
+                    onClick={() => removeItem("wt", item.id)}
+                    className="text-muted-foreground hover:text-destructive shrink-0"
+                  >
+                    <Trash2 className="size-3.5" />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
       </div>
 
       {/* Quick Input Form */}
-      <form onSubmit={addItem} className="flex flex-col sm:flex-row gap-2 p-3 rounded-xl border border-border bg-card">
-        <select
-          value={targetQuadrant}
-          onChange={(e) => setTargetQuadrant(e.target.value as any)}
-          className="h-9 px-3 rounded-lg border border-border bg-background text-foreground text-xs font-medium"
-        >
-          <option value="so">Strategi SO (Maxi-Maxi)</option>
-          <option value="wo">Strategi WO (Mini-Maxi)</option>
-          <option value="st">Strategi ST (Maxi-Mini)</option>
-          <option value="wt">Strategi WT (Mini-Mini)</option>
-        </select>
-        <input
-          type="text"
-          placeholder="Tulis rumusan strategi baru..."
-          value={newItemText}
-          onChange={(e) => setNewItemText(e.target.value)}
-          className="flex-1 h-9 px-3 rounded-lg border border-border bg-background text-foreground text-xs placeholder:text-muted-foreground"
-        />
-        <button
-          type="submit"
-          className="h-9 px-4 rounded-lg bg-primary text-primary-foreground text-xs font-medium hover:bg-primary/90 transition-colors flex items-center justify-center gap-1.5 shrink-0"
-        >
-          <Plus className="size-3.5" />
-          <span>Tambah</span>
-        </button>
-      </form>
+      <div className="space-y-2">
+        <form onSubmit={addItem} className="flex flex-col sm:flex-row gap-2 p-3 rounded-xl border border-border bg-card">
+          <select
+            value={targetQuadrant}
+            onChange={(e) => setTargetQuadrant(e.target.value as any)}
+            className="h-9 px-3 rounded-lg border border-border bg-background text-foreground text-xs font-medium"
+          >
+            <option value="so">Strategi SO (Maxi-Maxi)</option>
+            <option value="wo">Strategi WO (Mini-Maxi)</option>
+            <option value="st">Strategi ST (Maxi-Mini)</option>
+            <option value="wt">Strategi WT (Mini-Mini)</option>
+          </select>
+          <input
+            type="text"
+            placeholder="Tulis rumusan strategi baru..."
+            value={newItemText}
+            onChange={(e) => setNewItemText(e.target.value)}
+            className="flex-1 h-9 px-3 rounded-lg border border-border bg-background text-foreground text-xs placeholder:text-muted-foreground"
+          />
+          <button
+            type="submit"
+            className="h-9 px-4 rounded-lg bg-primary text-primary-foreground text-xs font-medium hover:bg-primary/90 transition-colors flex items-center justify-center gap-1.5 shrink-0"
+          >
+            <Plus className="size-3.5" />
+            <span>Tambah</span>
+          </button>
+        </form>
+        <p className="text-[11px] text-muted-foreground">
+          Data matriks TOWS tersimpan secara lokal di browser/perangkat ini dan belum tersinkron ke server.
+        </p>
+      </div>
     </div>
   );
 }
+

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import {
   Layers,
   Sparkles,
@@ -6,6 +6,7 @@ import {
   Plus,
   Search,
   Zap,
+  Trash2,
 } from "lucide-react";
 import { useShellSections } from "@/app/shell-sections";
 
@@ -21,66 +22,31 @@ interface IntersectItem {
   leadOwner: string;
 }
 
+const STORAGE_KEY = "aio_society_intersect_v1";
+
+function loadItems(): IntersectItem[] {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
 export function IntersectView() {
   const [activeMaturity, setActiveMaturity] = useState<string>("Semua");
   const [searchQuery, setSearchQuery] = useState<string>("");
-  const [items, setItems] = useState<IntersectItem[]>([
-    {
-      id: "sec-1",
-      intersectionName: "Data-Driven Business Valuation",
-      domainA: "Keahlian Valuasi Finansial (MAPPI/SPI)",
-      domainB: "Otomasi Algoritmik & Analitik Data",
-      jointOutput: "Platform simulasi valuasi real-time berbasis data historis transaksi pasar",
-      multiplierEffect: "Pemangkasan waktu draft valuasi dari 14 hari menjadi 48 jam (efisiensi 7x)",
-      maturity: "Produksi Aktif",
-      activeInitiatives: 3,
-      leadOwner: "Divisi Finansial & Tech Lead",
-    },
-    {
-      id: "sec-2",
-      intersectionName: "Green Supply Chain & Carbon Audit",
-      domainA: "Manajemen Logistik & Perdagangan",
-      domainB: "Standar Keberlanjutan ESG & Regulasi Emisi",
-      jointOutput: "Toolkit kalkulasi emisi rantai pasok dan sertifikasi kepatuhan ekspor",
-      multiplierEffect: "Membuka pasar ekspor klien ke Uni Eropa tanpa hambatan regulasi CBAM",
-      maturity: "Validasi Pilot",
-      activeInitiatives: 2,
-      leadOwner: "Konsultan ESG & Asosiasi Kargo",
-    },
-    {
-      id: "sec-3",
-      intersectionName: "Strategic Family Governance Office",
-      domainA: "Manajemen Hubungan Kerabat & Trah",
-      domainB: "Perencanaan Ekuitas & Proteksi Aset Pemilik",
-      jointOutput: "Piagam keluarga (Family Constitution) & protokol transisi kepemimpinan terpadu",
-      multiplierEffect: "Mitigasi friksi suksesi dan pengamanan keutuhan aset lintas generasi",
-      maturity: "Produksi Aktif",
-      activeInitiatives: 4,
-      leadOwner: "Senior Partner & Penasihat Hukum",
-    },
-    {
-      id: "sec-4",
-      intersectionName: "Omnichannel Client Advisory Portal",
-      domainA: "Layanan Konsultasi Tatap Muka",
-      domainB: "Dashboard Self-Service Client OS",
-      jointOutput: "Portal terintegrasi pemantauan kesehatan finansial dan matriks proyek",
-      multiplierEffect: "Meningkatkan retensi klien hingga 40% dengan interaksi tanpa jeda",
-      maturity: "Matang",
-      activeInitiatives: 5,
-      leadOwner: "Tim Produk & Client Relations",
-    },
-    {
-      id: "sec-5",
-      intersectionName: "Halal Industry Investment & Compliance",
-      domainA: "Hukum Muamalah & Zakat Finansial",
-      domainB: "Venture Builder & Portofolio Bisnis",
-      jointOutput: "Skema pembiayaan musyarakah/mudharabah untuk bisnis rintisan binaan",
-      multiplierEffect: "Akses likuiditas syariah etis tanpa beban bunga ribawi",
-      maturity: "Eksplorasi",
-      activeInitiatives: 1,
-      leadOwner: "Advisor Syariah & Investment Analyst",
-    },
-  ]);
+  const [items, setItems] = useState<IntersectItem[]>(loadItems);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+    } catch {
+      // ignore storage quota errors
+    }
+  }, [items]);
 
   const [showAddModal, setShowAddModal] = useState(false);
   const [intersectionName, setIntersectionName] = useState("");
@@ -102,8 +68,8 @@ export function IntersectView() {
       jointOutput: jointOutput.trim() || "Solusi terintegrasi lintas disiplin",
       multiplierEffect: multiplierEffect.trim() || "Efisiensi dan sinergi nilai baru",
       maturity,
-      activeInitiatives: activeInitiatives || 1,
-      leadOwner: leadOwner.trim() || "Tim Kolaborasi Silang",
+      activeInitiatives: Math.max(1, Number(activeInitiatives) || 1),
+      leadOwner: leadOwner.trim() || "Belum ditentukan",
     };
 
     setItems([newItem, ...items]);
@@ -112,8 +78,13 @@ export function IntersectView() {
     setDomainB("");
     setJointOutput("");
     setMultiplierEffect("");
+    setActiveInitiatives(1);
     setLeadOwner("");
     setShowAddModal(false);
+  };
+
+  const handleDeleteItem = (id: string) => {
+    setItems((prev) => prev.filter((item) => item.id !== id));
   };
 
   const maturities = ["Semua", "Eksplorasi", "Validasi Pilot", "Produksi Aktif", "Matang"];
@@ -142,6 +113,10 @@ export function IntersectView() {
   };
 
   const totalInitiatives = items.reduce((acc, curr) => acc + curr.activeInitiatives, 0);
+  const matureCount = items.filter(
+    (i) => i.maturity === "Produksi Aktif" || i.maturity === "Matang",
+  ).length;
+  const avgInitiatives = items.length > 0 ? (totalInitiatives / items.length).toFixed(1) : "0";
 
   const [activeSection, setActiveSection] = useState<string>("metrik");
   const goSection = (id: string) => {
@@ -192,23 +167,21 @@ export function IntersectView() {
             </div>
           </div>
           <div className="mt-2 flex items-baseline gap-2">
-            <span className="text-2xl font-bold text-foreground">
-              {items.filter((i) => i.maturity === "Produksi Aktif" || i.maturity === "Matang").length}
-            </span>
+            <span className="text-2xl font-bold text-foreground">{matureCount}</span>
             <span className="text-xs text-muted-foreground">Menghasilkan nilai</span>
           </div>
         </div>
 
         <div className="p-4 rounded-xl border border-border bg-card shadow-xs">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-muted-foreground">Multiplier Effect</span>
+            <span className="text-xs font-medium text-muted-foreground">Rata-rata Inisiatif</span>
             <div className="p-2 rounded-lg bg-sky-500/10 text-sky-600 dark:text-sky-400">
               <GitMerge className="size-4" />
             </div>
           </div>
           <div className="mt-2 flex items-baseline gap-2">
-            <span className="text-2xl font-bold text-sky-600 dark:text-sky-400">High</span>
-            <span className="text-xs text-muted-foreground">Pengungkit nilai 1+1&gt;2</span>
+            <span className="text-2xl font-bold text-sky-600 dark:text-sky-400">{avgInitiatives}</span>
+            <span className="text-xs text-muted-foreground">Inisiatif per titik temu</span>
           </div>
         </div>
       </div>
@@ -256,58 +229,93 @@ export function IntersectView() {
 
       {/* Cards List */}
       <div id="soc-isect-titiktemu" className="scroll-mt-24 grid grid-cols-1 gap-4">
-        {filteredItems.map((item) => (
-          <div key={item.id} className="p-4 rounded-xl border border-border bg-card shadow-xs space-y-3">
-            <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2">
-              <div>
-                <div className="flex items-center gap-2 flex-wrap">
-                  <h3 className="text-sm font-bold text-foreground">{item.intersectionName}</h3>
-                  <span className={`px-2 py-0.5 rounded text-[10px] font-medium border ${getMaturityBadge(item.maturity)}`}>
-                    {item.maturity}
-                  </span>
-                  <span className="px-2 py-0.5 rounded text-[10px] font-medium bg-muted text-muted-foreground border border-border/50">
-                    {item.activeInitiatives} Inisiatif Aktif
-                  </span>
-                </div>
-                <div className="flex items-center gap-1.5 text-xs text-muted-foreground mt-1">
-                  <span>PIC: <strong className="text-foreground">{item.leadOwner}</strong></span>
-                </div>
-              </div>
-            </div>
-
-            {/* Convergence Visual Diagram */}
-            <div className="flex items-center gap-2 p-3 rounded-lg bg-muted/40 text-xs flex-wrap md:flex-nowrap">
-              <div className="flex-1 min-w-[140px] bg-card p-2 rounded-md border border-border text-center">
-                <span className="text-[10px] uppercase font-bold text-muted-foreground block mb-0.5">Domain A</span>
-                <span className="font-semibold text-foreground">{item.domainA}</span>
-              </div>
-              <div className="shrink-0 flex items-center justify-center p-1.5 rounded-full bg-primary/10 text-primary">
-                <GitMerge className="size-4" />
-              </div>
-              <div className="flex-1 min-w-[140px] bg-card p-2 rounded-md border border-border text-center">
-                <span className="text-[10px] uppercase font-bold text-muted-foreground block mb-0.5">Domain B</span>
-                <span className="font-semibold text-foreground">{item.domainB}</span>
-              </div>
-            </div>
-
-            {/* Output & Multiplier */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
-              <div className="bg-primary/5 border border-primary/20 p-2.5 rounded-lg">
-                <span className="text-[11px] font-semibold text-primary block mb-0.5">
-                  📦 Hasil Titik Temu (Joint Output):
-                </span>
-                <p className="text-foreground/90">{item.jointOutput}</p>
-              </div>
-              <div className="bg-emerald-500/5 border border-emerald-500/20 p-2.5 rounded-lg">
-                <span className="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 block mb-0.5">
-                  🚀 Efek Pengganda (Multiplier Effect):
-                </span>
-                <p className="text-foreground/90">{item.multiplierEffect}</p>
-              </div>
-            </div>
+        {filteredItems.length === 0 ? (
+          <div className="p-8 rounded-xl border border-dashed border-border bg-card text-center space-y-2">
+            <p className="text-sm font-medium text-foreground">
+              {items.length === 0
+                ? "Belum ada titik temu sinergi yang dicatat."
+                : "Tidak ada titik temu yang cocok dengan filter atau pencarian."}
+            </p>
+            <p className="text-xs text-muted-foreground max-w-md mx-auto">
+              Catat persilangan dua domain atau kapabilitas yang menghasilkan keluaran bersama. Data disimpan secara lokal di browser ini dan belum tersinkron ke server.
+            </p>
+            {items.length === 0 && (
+              <button
+                type="button"
+                onClick={() => setShowAddModal(true)}
+                className="mt-2 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary text-primary-foreground text-xs font-medium hover:bg-primary/90"
+              >
+                <Plus className="size-3.5" />
+                <span>Tambah Titik Temu Pertama</span>
+              </button>
+            )}
           </div>
-        ))}
+        ) : (
+          filteredItems.map((item) => (
+            <div key={item.id} className="p-4 rounded-xl border border-border bg-card shadow-xs space-y-3">
+              <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2">
+                <div>
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <h3 className="text-sm font-bold text-foreground">{item.intersectionName}</h3>
+                    <span className={`px-2 py-0.5 rounded text-[10px] font-medium border ${getMaturityBadge(item.maturity)}`}>
+                      {item.maturity}
+                    </span>
+                    <span className="px-2 py-0.5 rounded text-[10px] font-medium bg-muted text-muted-foreground border border-border/50">
+                      {item.activeInitiatives} Inisiatif Aktif
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-1.5 text-xs text-muted-foreground mt-1">
+                    <span>PIC: <strong className="text-foreground">{item.leadOwner}</strong></span>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => handleDeleteItem(item.id)}
+                  className="p-1.5 rounded-lg text-muted-foreground hover:text-red-500 hover:bg-red-500/10 transition-colors self-start"
+                  title="Hapus titik temu"
+                >
+                  <Trash2 className="size-3.5" />
+                </button>
+              </div>
+
+              {/* Convergence Visual Diagram */}
+              <div className="flex items-center gap-2 p-3 rounded-lg bg-muted/40 text-xs flex-wrap md:flex-nowrap">
+                <div className="flex-1 min-w-[140px] bg-card p-2 rounded-md border border-border text-center">
+                  <span className="text-[10px] uppercase font-bold text-muted-foreground block mb-0.5">Domain A</span>
+                  <span className="font-semibold text-foreground">{item.domainA}</span>
+                </div>
+                <div className="shrink-0 flex items-center justify-center p-1.5 rounded-full bg-primary/10 text-primary">
+                  <GitMerge className="size-4" />
+                </div>
+                <div className="flex-1 min-w-[140px] bg-card p-2 rounded-md border border-border text-center">
+                  <span className="text-[10px] uppercase font-bold text-muted-foreground block mb-0.5">Domain B</span>
+                  <span className="font-semibold text-foreground">{item.domainB}</span>
+                </div>
+              </div>
+
+              {/* Output & Multiplier */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+                <div className="bg-primary/5 border border-primary/20 p-2.5 rounded-lg">
+                  <span className="text-[11px] font-semibold text-primary block mb-0.5">
+                    Hasil Titik Temu (Joint Output):
+                  </span>
+                  <p className="text-foreground/90">{item.jointOutput}</p>
+                </div>
+                <div className="bg-emerald-500/5 border border-emerald-500/20 p-2.5 rounded-lg">
+                  <span className="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 block mb-0.5">
+                    Efek Pengganda (Multiplier Effect):
+                  </span>
+                  <p className="text-foreground/90">{item.multiplierEffect}</p>
+                </div>
+              </div>
+            </div>
+          ))
+        )}
       </div>
+
+      <p className="text-[11px] text-muted-foreground">
+        Data titik temu disimpan secara lokal di browser/perangkat ini dan belum tersinkron ke server.
+      </p>
 
       {/* Add Modal */}
       {showAddModal && (
@@ -359,12 +367,12 @@ export function IntersectView() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-3 gap-2">
                 <div>
                   <label className="block text-muted-foreground mb-1 font-medium">Tahap Kematangan</label>
                   <select
                     value={maturity}
-                    onChange={(e) => setMaturity(e.target.value as any)}
+                    onChange={(e) => setMaturity(e.target.value as IntersectItem["maturity"])}
                     className="w-full px-3 py-1.5 rounded-lg border border-border bg-card text-foreground focus:outline-hidden focus:ring-1 focus:ring-primary"
                   >
                     <option value="Eksplorasi">Eksplorasi</option>
@@ -374,10 +382,20 @@ export function IntersectView() {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-muted-foreground mb-1 font-medium">Penanggung Jawab (Lead)</label>
+                  <label className="block text-muted-foreground mb-1 font-medium">Jumlah Inisiatif</label>
+                  <input
+                    type="number"
+                    min={1}
+                    value={activeInitiatives}
+                    onChange={(e) => setActiveInitiatives(Math.max(1, Number(e.target.value) || 1))}
+                    className="w-full px-3 py-1.5 rounded-lg border border-border bg-card text-foreground focus:outline-hidden focus:ring-1 focus:ring-primary"
+                  />
+                </div>
+                <div>
+                  <label className="block text-muted-foreground mb-1 font-medium">Penanggung Jawab</label>
                   <input
                     type="text"
-                    placeholder="Contoh: Unit Bisnis & R&D"
+                    placeholder="Unit / PIC"
                     value={leadOwner}
                     onChange={(e) => setLeadOwner(e.target.value)}
                     className="w-full px-3 py-1.5 rounded-lg border border-border bg-card text-foreground focus:outline-hidden focus:ring-1 focus:ring-primary"

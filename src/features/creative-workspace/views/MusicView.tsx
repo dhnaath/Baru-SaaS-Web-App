@@ -1,4 +1,6 @@
 import React, { useState, useEffect, useMemo, useRef } from "react";
+import { loadSanitizedLocalCollection } from "@/core/legacySeed";
+import { LEGACY_CREATIVE_WORKSPACE_SEED_FINGERPRINTS } from "../legacySeedFingerprints";
 import {
   Music,
   Play,
@@ -29,100 +31,10 @@ export interface MusicTrack {
   isLiked: boolean;
 }
 
-const INITIAL_TRACKS: MusicTrack[] = [
-  {
-    id: "track-1",
-    title: "Alpha State Concentration (432Hz)",
-    artist: "Brainwave Acoustics",
-    album: "Binaural Flow Suite",
-    playlist: "Deep Work",
-    duration: "4:30",
-    durationSeconds: 270,
-    bpm: 60,
-    energy: "Low",
-    coverUrl: "https://images.unsplash.com/photo-1518609878373-06d740f60d8b?auto=format&fit=crop&w=600&q=80",
-    isLiked: true,
-  },
-  {
-    id: "track-2",
-    title: "Financial Model Midnight Oil",
-    artist: "Komorebi Beats",
-    album: "Tokyo Workspace Vol. 4",
-    playlist: "Lo-Fi Beats",
-    duration: "2:45",
-    durationSeconds: 165,
-    bpm: 78,
-    energy: "Medium",
-    coverUrl: "https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?auto=format&fit=crop&w=600&q=80",
-    isLiked: true,
-  },
-  {
-    id: "track-3",
-    title: "Nuvole Bianche - Reflection Suite",
-    artist: "Elysian Ensemble",
-    album: "Minimalist Piano Harmonies",
-    playlist: "Klasik & Piano",
-    duration: "5:12",
-    durationSeconds: 312,
-    bpm: 64,
-    energy: "Low",
-    coverUrl: "https://images.unsplash.com/photo-1520523839898-50712825e3a7?auto=format&fit=crop&w=600&q=80",
-    isLiked: false,
-  },
-  {
-    id: "track-4",
-    title: "Cybernetic Velocity (Overdrive)",
-    artist: "Neon Circuit",
-    album: "Sprint Deadline 2026",
-    playlist: "Synthwave Sprint",
-    duration: "3:50",
-    durationSeconds: 230,
-    bpm: 128,
-    energy: "High",
-    coverUrl: "https://images.unsplash.com/photo-1508700115892-45ecd05ae2ad?auto=format&fit=crop&w=600&q=80",
-    isLiked: true,
-  },
-  {
-    id: "track-5",
-    title: "Rainfall Over Bamboo Forest",
-    artist: "Earth Soundscapes Lab",
-    album: "Natural Biophony",
-    playlist: "Nature Ambient",
-    duration: "6:20",
-    durationSeconds: 380,
-    bpm: 50,
-    energy: "Low",
-    coverUrl: "https://images.unsplash.com/photo-1448375240586-882707db888b?auto=format&fit=crop&w=600&q=80",
-    isLiked: false,
-  },
-  {
-    id: "track-6",
-    title: "Coffee Steam & Keyboard Clicks",
-    artist: "Chilled Cow Studio",
-    album: "Study With Me",
-    playlist: "Lo-Fi Beats",
-    duration: "3:10",
-    durationSeconds: 190,
-    bpm: 82,
-    energy: "Medium",
-    coverUrl: "https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=600&q=80",
-    isLiked: false,
-  },
-];
+const INITIAL_TRACKS: MusicTrack[] = [];
 
 export function MusicView() {
-  const [tracks, setTracks] = useState<MusicTrack[]>(() => {
-    try {
-      const saved = localStorage.getItem("aio_music_tracks_v1");
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
-      }
-    } catch {
-      // fallback
-    }
-    return INITIAL_TRACKS;
-  });
+  const [tracks, setTracks] = useState<MusicTrack[]>(() => loadSanitizedLocalCollection<MusicTrack>("aio_music_tracks_v1", LEGACY_CREATIVE_WORKSPACE_SEED_FINGERPRINTS.tracks));
 
   const [currentTrackId, setCurrentTrackId] = useState<string>(tracks[0]?.id || "track-1");
   const [isPlaying, setIsPlaying] = useState<boolean>(false);

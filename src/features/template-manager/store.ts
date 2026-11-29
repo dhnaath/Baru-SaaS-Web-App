@@ -1,6 +1,8 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { createWorkspaceStorage } from "../../core/persistStorage";
+import { filterExactSeedRecords } from "../../core/legacySeed";
+import { LEGACY_TEMPLATE_SEED_FINGERPRINTS } from "./legacySeedFingerprints";
 import {
   EcosystemTemplate,
   TemplateCategory,
@@ -47,8 +49,8 @@ const INITIAL_TEMPLATES: EcosystemTemplate[] = [
     sourceApp: "project_manager",
     categoryId: "cat-1",
     visibility: "workspace",
-    usageCount: 14,
-    createdBy: "Andi Pratama (Product Lead)",
+    usageCount: 0,
+    createdBy: "Katalog Sistem",
     createdAt: "2026-09-02T10:00:00Z",
     variables: [
       {
@@ -93,8 +95,8 @@ const INITIAL_TEMPLATES: EcosystemTemplate[] = [
     sourceApp: "task_manager",
     categoryId: "cat-3",
     visibility: "workspace",
-    usageCount: 22,
-    createdBy: "Budi Santoso (Engineering Manager)",
+    usageCount: 0,
+    createdBy: "Katalog Sistem",
     createdAt: "2026-09-05T08:30:00Z",
     variables: [
       {
@@ -130,8 +132,8 @@ const INITIAL_TEMPLATES: EcosystemTemplate[] = [
     sourceApp: "wiki",
     categoryId: "cat-2",
     visibility: "public",
-    usageCount: 38,
-    createdBy: "Siti Rahma (Tech Lead)",
+    usageCount: 0,
+    createdBy: "Katalog Sistem",
     createdAt: "2026-08-20T14:00:00Z",
     variables: [
       {
@@ -159,8 +161,8 @@ const INITIAL_TEMPLATES: EcosystemTemplate[] = [
     sourceApp: "forms",
     categoryId: "cat-4",
     visibility: "private",
-    usageCount: 6,
-    createdBy: "Maya Anggraini (Procurement)",
+    usageCount: 0,
+    createdBy: "Katalog Sistem",
     createdAt: "2026-09-12T11:00:00Z",
     variables: [
       {
@@ -182,31 +184,7 @@ const INITIAL_TEMPLATES: EcosystemTemplate[] = [
   },
 ];
 
-const INITIAL_RECORDS: ApplicationRecord[] = [
-  {
-    id: "rec-1",
-    templateId: "tmpl-01",
-    appliedBy: "Rian Pratama",
-    appliedAt: "2026-09-20T09:15:00Z",
-    resultingEntityId: "proj-104",
-    anchorValues: {
-      "{{product_name}}": "Mobile Banking v3",
-      "{{start_date}}": "2026-09-20",
-      "{{due_beta}}": "2026-10-20",
-    },
-  },
-  {
-    id: "rec-2",
-    templateId: "tmpl-02",
-    appliedBy: "Budi Santoso",
-    appliedAt: "2026-09-22T08:00:00Z",
-    resultingEntityId: "task-batch-88",
-    anchorValues: {
-      "{{engineer_name}}": "Fajar Nugraha",
-      "{{start_date}}": "2026-09-22",
-    },
-  },
-];
+const INITIAL_RECORDS: ApplicationRecord[] = [];
 
 export const useTemplateStore = create<TemplateStore>()(
   persist(
@@ -313,6 +291,14 @@ export const useTemplateStore = create<TemplateStore>()(
     {
       name: "ecosystem-template-manager-storage",
       storage: createWorkspaceStorage(),
+      version: 1,
+      migrate: (persistedState: unknown) => {
+        const state = (persistedState || {}) as Partial<TemplateStore>;
+        return {
+          ...state,
+          applicationRecords: filterExactSeedRecords(Array.isArray(state.applicationRecords) ? state.applicationRecords : [], LEGACY_TEMPLATE_SEED_FINGERPRINTS.applicationRecords),
+        } as TemplateStore;
+      },
     }
   )
 );

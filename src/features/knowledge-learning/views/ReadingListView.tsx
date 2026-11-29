@@ -1,4 +1,6 @@
 import React, { useState, useEffect, useMemo } from "react";
+import { loadSanitizedLocalCollection } from "@/core/legacySeed";
+import { LEGACY_KNOWLEDGE_LEARNING_SEED_FINGERPRINTS } from "../legacySeedFingerprints";
 import {
   Book,
   Plus,
@@ -38,83 +40,7 @@ export interface BookItem {
   coverColor?: string;
 }
 
-const DEFAULT_BOOKS: BookItem[] = [
-  {
-    id: "b1",
-    title: "Thinking, Fast and Slow",
-    author: "Daniel Kahneman",
-    shelf: "reading",
-    genre: "Psychology & Behavioral Economics",
-    format: "Physical",
-    currentPage: 218,
-    totalPages: 499,
-    rating: 5,
-    startDate: "2026-08-10",
-    notes: "System 1 vs System 2 thinking. Framing bias affects financial risk decisions heavily.",
-    quotes: "A reliable way to make people believe in falsehoods is frequent repetition.",
-    coverColor: "from-amber-600 to-rose-700",
-  },
-  {
-    id: "b2",
-    title: "Principles for Dealing with the Changing World Order",
-    author: "Ray Dalio",
-    shelf: "reading",
-    genre: "Macroeconomics & History",
-    format: "E-Book",
-    currentPage: 340,
-    totalPages: 576,
-    rating: 4,
-    startDate: "2026-08-25",
-    notes: "The big debt cycle and shifts in global reserve currencies. Crucial for wealth preservation.",
-    quotes: "He who lives by the crystal ball will eat shattered glass.",
-    coverColor: "from-blue-600 to-indigo-800",
-  },
-  {
-    id: "b3",
-    title: "The Psychology of Money",
-    author: "Morgan Housel",
-    shelf: "finished",
-    genre: "Personal Finance",
-    format: "Physical",
-    currentPage: 256,
-    totalPages: 256,
-    rating: 5,
-    startDate: "2026-06-01",
-    finishDate: "2026-06-20",
-    notes: "Doing well with money has a little to do with how smart you are and a lot to do with how you behave.",
-    quotes: "Spending money to show people how much money you have is the fastest way to have less money.",
-    coverColor: "from-emerald-600 to-teal-800",
-  },
-  {
-    id: "b4",
-    title: "Designing Data-Intensive Applications",
-    author: "Martin Kleppmann",
-    shelf: "to-read",
-    genre: "Software Engineering",
-    format: "Physical",
-    currentPage: 0,
-    totalPages: 614,
-    rating: 5,
-    notes: "Must-read for distributed systems, replication topologies, and consensus models.",
-    coverColor: "from-purple-600 to-border",
-  },
-  {
-    id: "b5",
-    title: "Atomic Habits",
-    author: "James Clear",
-    shelf: "finished",
-    genre: "Self Improvement",
-    format: "Audiobook",
-    currentPage: 320,
-    totalPages: 320,
-    rating: 5,
-    startDate: "2026-05-10",
-    finishDate: "2026-05-28",
-    notes: "The 1% improvement compounding effect. Focus on identity shift rather than goals alone.",
-    quotes: "You do not rise to the level of your goals. You fall to the level of your systems.",
-    coverColor: "from-orange-500 to-amber-700",
-  },
-];
+const DEFAULT_BOOKS: BookItem[] = [];
 
 const GENRES = [
   "All Genres",
@@ -136,14 +62,7 @@ const COLOR_OPTIONS = [
 ];
 
 export function ReadingListView() {
-  const [books, setBooks] = useState<BookItem[]>(() => {
-    try {
-      const saved = localStorage.getItem("client_os_reading_list");
-      return saved ? JSON.parse(saved) : DEFAULT_BOOKS;
-    } catch {
-      return DEFAULT_BOOKS;
-    }
-  });
+  const [books, setBooks] = useState<BookItem[]>(() => loadSanitizedLocalCollection<BookItem>("client_os_reading_list", LEGACY_KNOWLEDGE_LEARNING_SEED_FINGERPRINTS.books));
 
   const [activeTab, setActiveTab] = useState<"all" | BookShelf>("all");
   const [searchQuery, setSearchQuery] = useState("");

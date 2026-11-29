@@ -1,5 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { getRaw, setRaw } from "../../core/rawStorage";
+import { filterExactSeedRecords, DYNAMIC_RUNTIME_TIMESTAMP_FIELDS } from "../../core/legacySeed";
+import { LEGACY_HABIT_SEED_FINGERPRINTS } from "./legacySeedFingerprints";
 import {
   Habit,
   Occurrence,
@@ -26,65 +28,7 @@ const DEFAULT_CATEGORIES: HabitCategory[] = [
 const now = new Date();
 const todayIso = now.toISOString().slice(0, 10);
 
-const DEFAULT_HABITS: Habit[] = [
-  {
-    id: "hab-1",
-    title: "Olahraga Pagi & Kardio Ringan",
-    description: "Jogging 20 menit atau stretching sebelum memulai jam kantor.",
-    type: "binary",
-    frequency: { type: "daily" },
-    categoryId: "cat-health",
-    color: "#10b981",
-    startDate: "2026-08-01",
-    reminderConfig: { time: "06:30", enabled: true },
-    status: "active",
-    createdAt: new Date().toISOString(),
-    updatedAt: new Date().toISOString(),
-  },
-  {
-    id: "hab-2",
-    title: "Minum Air Mineral 2.5 Liter (8 Gelas)",
-    description: "Jaga hidrasi optimal sepanjang jam kerja konsultasi.",
-    type: "quantity",
-    target: { metric: "Gelas", goalValue: 8, comparisonType: "at_least" },
-    frequency: { type: "daily" },
-    categoryId: "cat-health",
-    color: "#0284c7",
-    startDate: "2026-08-01",
-    reminderConfig: { time: "11:00", enabled: true },
-    status: "active",
-    createdAt: new Date().toISOString(),
-    updatedAt: new Date().toISOString(),
-  },
-  {
-    id: "hab-3",
-    title: "Membaca Risalah Kasus & Jurnal Finansial",
-    description: "Tinjau minimal 20 menit analisis pasar atau putusan hukum.",
-    type: "duration",
-    target: { metric: "Menit", goalValue: 20, comparisonType: "at_least" },
-    frequency: { type: "specific_days", daysOfWeek: [1, 2, 3, 4, 5] },
-    categoryId: "cat-learning",
-    color: "#6366f1",
-    startDate: "2026-08-01",
-    reminderConfig: { time: "20:00", enabled: true },
-    status: "active",
-    createdAt: new Date().toISOString(),
-    updatedAt: new Date().toISOString(),
-  },
-  {
-    id: "hab-4",
-    title: "Review Pengeluaran Harian & Tanda Terima",
-    description: "Catat setiap pengeluaran representasi & operasional klien.",
-    type: "binary",
-    frequency: { type: "daily" },
-    categoryId: "cat-finance",
-    color: "#f59e0b",
-    startDate: "2026-08-01",
-    status: "active",
-    createdAt: new Date().toISOString(),
-    updatedAt: new Date().toISOString(),
-  },
-];
+const DEFAULT_HABITS: Habit[] = [];
 
 // Helper to seed 30 days of realistic occurrences
 const generateInitialOccurrences = (): Occurrence[] => {
@@ -149,13 +93,29 @@ export function useHabitTracker() {
   const [state, setState] = useState<HabitState>(() => {
     try {
       const saved = getRaw(HABIT_STORAGE_KEY);
-      if (saved) return JSON.parse(saved);
+      if (saved) {
+        const parsed = JSON.parse(saved) as Partial<HabitState>;
+        const rawHabits = Array.isArray(parsed.habits) ? parsed.habits : [];
+        const nextHabits = filterExactSeedRecords(rawHabits, LEGACY_HABIT_SEED_FINGERPRINTS.habits, DYNAMIC_RUNTIME_TIMESTAMP_FIELDS);
+        const survivingIds = new Set(nextHabits.map((h) => h.id));
+        const rawOccurrences = Array.isArray(parsed.occurrences) ? parsed.occurrences : [];
+        const nextOccurrences = rawOccurrences.filter((o) => {
+          if (survivingIds.has(o.habitId)) return true;
+          const isLegacySeedOcc = /^occ-[1-4]-\d{4}-\d{2}-\d{2}$/.test(o.id) && /^hab-[1-4]$/.test(o.habitId);
+          return !isLegacySeedOcc;
+        });
+        return {
+          habits: nextHabits,
+          occurrences: nextOccurrences,
+          categories: Array.isArray(parsed.categories) ? parsed.categories : DEFAULT_CATEGORIES,
+        };
+      }
     } catch (e) {
       console.error("Failed to load habit state", e);
     }
     return {
       habits: DEFAULT_HABITS,
-      occurrences: generateInitialOccurrences(),
+      occurrences: [],
       categories: DEFAULT_CATEGORIES,
     };
   });

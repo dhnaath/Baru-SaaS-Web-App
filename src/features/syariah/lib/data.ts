@@ -1,52 +1,13 @@
 import { Commodity } from "../types";
 
-const generateHistory = (basePrice: number, volatility: number, days: number = 30) => {
-  const data = [];
-  let currentPrice = basePrice;
-  const now = new Date();
-
-  for (let i = days; i >= 0; i--) {
-    const date = new Date(now);
-    date.setDate(date.getDate() - i);
-
-    data.push({
-      date: date.toLocaleDateString("id-ID", { month: "short", day: "numeric" }),
-      price: Math.round(currentPrice),
-    });
-
-    const change = currentPrice * volatility * (Math.random() - 0.48);
-    currentPrice += change;
-  }
-
-  return data;
-};
-
-// Asumsi Harga Saat Ini (IDR)
-const GOLD_PRICE_PER_GRAM = 1350000;
-const SILVER_PRICE_PER_GRAM = 16000;
-
 const DINAR_WEIGHT = 4.25;
 const DIRHAM_WEIGHT = 2.975;
 
-const goldHistory = generateHistory(GOLD_PRICE_PER_GRAM, 0.005);
-const silverHistory = generateHistory(SILVER_PRICE_PER_GRAM, 0.01);
-
-const issiHistory = generateHistory(210.5, 0.015);
-const jiiHistory = generateHistory(520.3, 0.015);
-const jii70History = generateHistory(215.8, 0.015);
-const ihsgHistory = generateHistory(7285.4, 0.012);
-const lq45History = generateHistory(982.1, 0.014);
-const idx30History = generateHistory(504.6, 0.014);
-const djimiHistory = generateHistory(9580.0, 0.015);
-const msciHistory = generateHistory(2600.0, 0.015);
-const sp500shHistory = generateHistory(7900.0, 0.015);
-
-const dinarHistory = goldHistory.map((p) => ({ ...p, price: Math.round(p.price * DINAR_WEIGHT) }));
-const dirhamHistory = silverHistory.map((p) => ({
-  ...p,
-  price: Math.round(p.price * DIRHAM_WEIGHT),
-}));
-
+/**
+ * Katalog definisi instrumen logam mulia & indeks pasar (metadata referensi saja).
+ * Harga spot & riwayat historis dikosongkan (0 / []) karena feed pasar real-time
+ * belum terhubung — tidak boleh mengarang angka atau simulasi acak.
+ */
 export const MOCK_COMMODITIES: Commodity[] = [
   {
     id: "dinar",
@@ -56,7 +17,7 @@ export const MOCK_COMMODITIES: Commodity[] = [
     currentPrice: 0,
     change24h: 0,
     changePercent24h: 0,
-    history: dinarHistory,
+    history: [],
     weight: DINAR_WEIGHT,
     baseCommodity: "Emas",
     currentBasePrice: 0,
@@ -69,7 +30,7 @@ export const MOCK_COMMODITIES: Commodity[] = [
     currentPrice: 0,
     change24h: 0,
     changePercent24h: 0,
-    history: dirhamHistory,
+    history: [],
     weight: DIRHAM_WEIGHT,
     baseCommodity: "Perak",
     currentBasePrice: 0,
@@ -82,7 +43,7 @@ export const MOCK_COMMODITIES: Commodity[] = [
     currentPrice: 0,
     change24h: 0,
     changePercent24h: 0,
-    history: goldHistory,
+    history: [],
     weight: 1,
     baseCommodity: "Emas",
     currentBasePrice: 0,
@@ -95,7 +56,7 @@ export const MOCK_COMMODITIES: Commodity[] = [
     currentPrice: 0,
     change24h: 0,
     changePercent24h: 0,
-    history: silverHistory,
+    history: [],
     weight: 1,
     baseCommodity: "Perak",
     currentBasePrice: 0,
@@ -108,7 +69,7 @@ export const MOCK_COMMODITIES: Commodity[] = [
     currentPrice: 0,
     change24h: 0,
     changePercent24h: 0,
-    history: issiHistory,
+    history: [],
     isIndex: true,
   },
   {
@@ -119,7 +80,7 @@ export const MOCK_COMMODITIES: Commodity[] = [
     currentPrice: 0,
     change24h: 0,
     changePercent24h: 0,
-    history: jiiHistory,
+    history: [],
     isIndex: true,
   },
   {
@@ -130,7 +91,7 @@ export const MOCK_COMMODITIES: Commodity[] = [
     currentPrice: 0,
     change24h: 0,
     changePercent24h: 0,
-    history: jii70History,
+    history: [],
     isIndex: true,
   },
   {
@@ -141,7 +102,7 @@ export const MOCK_COMMODITIES: Commodity[] = [
     currentPrice: 0,
     change24h: 0,
     changePercent24h: 0,
-    history: djimiHistory,
+    history: [],
     isIndex: true,
   },
   {
@@ -152,7 +113,7 @@ export const MOCK_COMMODITIES: Commodity[] = [
     currentPrice: 0,
     change24h: 0,
     changePercent24h: 0,
-    history: msciHistory,
+    history: [],
     isIndex: true,
   },
   {
@@ -163,7 +124,7 @@ export const MOCK_COMMODITIES: Commodity[] = [
     currentPrice: 0,
     change24h: 0,
     changePercent24h: 0,
-    history: sp500shHistory,
+    history: [],
     isIndex: true,
   },
   {
@@ -174,7 +135,7 @@ export const MOCK_COMMODITIES: Commodity[] = [
     currentPrice: 0,
     change24h: 0,
     changePercent24h: 0,
-    history: ihsgHistory,
+    history: [],
     isIndex: true,
   },
   {
@@ -185,7 +146,7 @@ export const MOCK_COMMODITIES: Commodity[] = [
     currentPrice: 0,
     change24h: 0,
     changePercent24h: 0,
-    history: lq45History,
+    history: [],
     isIndex: true,
   },
   {
@@ -196,25 +157,10 @@ export const MOCK_COMMODITIES: Commodity[] = [
     currentPrice: 0,
     change24h: 0,
     changePercent24h: 0,
-    history: idx30History,
+    history: [],
     isIndex: true,
   },
 ];
-
-// Menyelaraskan harga saat ini dengan titik data historis terakhir
-MOCK_COMMODITIES.forEach((c) => {
-  const last = c.history[c.history.length - 1];
-  const prev = c.history[c.history.length - 2];
-  c.currentPrice = last.price;
-  c.change24h = last.price - prev.price;
-  c.changePercent24h = (c.change24h / prev.price) * 100;
-
-  if (c.baseCommodity === "Emas") {
-    c.currentBasePrice = goldHistory[goldHistory.length - 1].price;
-  } else if (c.baseCommodity === "Perak") {
-    c.currentBasePrice = silverHistory[silverHistory.length - 1].price;
-  }
-});
 
 export const INDICES_DATA = {
   JII: {

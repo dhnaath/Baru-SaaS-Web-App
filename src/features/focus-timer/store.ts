@@ -1,5 +1,7 @@
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { getRaw, setRaw } from "../../core/rawStorage";
+import { filterExactSeedRecords, DYNAMIC_RUNTIME_TIMESTAMP_FIELDS } from "../../core/legacySeed";
+import { LEGACY_FOCUS_TIMER_SEED_FINGERPRINTS } from "./legacySeedFingerprints";
 import {
   FocusSession,
   SessionConfig,
@@ -51,93 +53,20 @@ const DEFAULT_CONFIGS: SessionConfig[] = [
   },
 ];
 
-const DEFAULT_SESSIONS: FocusSession[] = [
-  {
-    id: "sess-seed-1",
-    mode: "deep_work",
-    startedAt: new Date(Date.now() - 120 * 60000).toISOString(),
-    endedAt: new Date(Date.now() - 30 * 60000).toISOString(),
-    plannedDuration: 5400, // 90 min
-    actualDuration: 5100, // 85 min (after 1 interruption)
-    linkedItem: {
-      sourceType: "task",
-      sourceId: "task-seed-1",
-      title: "Penyusunan Risalah Opini Hukum Klien",
-    },
-    status: "completed",
-    intervals: [],
-    interruptions: [
-      {
-        id: "int-1",
-        sessionId: "sess-seed-1",
-        startedAt: new Date(Date.now() - 75 * 60000).toISOString(),
-        endedAt: new Date(Date.now() - 70 * 60000).toISOString(),
-        reason: "Panggilan telepon dari Partner Eksekutif",
-      },
-    ],
-    note: "Sesi deep work produktif, draf bagian analisis hukum selesai 100%.",
-    createdAt: new Date(Date.now() - 120 * 60000).toISOString(),
-  },
-  {
-    id: "sess-seed-2",
-    mode: "pomodoro",
-    startedAt: new Date(Date.now() - 200 * 60000).toISOString(),
-    endedAt: new Date(Date.now() - 175 * 60000).toISOString(),
-    plannedDuration: 1500, // 25 min
-    actualDuration: 1500,
-    linkedItem: {
-      sourceType: "habit",
-      sourceId: "hab-3",
-      title: "Membaca Risalah Kasus & Jurnal Finansial",
-    },
-    status: "completed",
-    intervals: [
-      {
-        id: "inv-1",
-        sessionId: "sess-seed-2",
-        type: "work",
-        order: 1,
-        plannedDuration: 1500,
-        actualDuration: 1500,
-        status: "completed",
-      },
-    ],
-    interruptions: [],
-    note: "Fokus penuh tanpa gangguan notifikasi.",
-    createdAt: new Date(Date.now() - 200 * 60000).toISOString(),
-  },
-  {
-    id: "sess-seed-3",
-    mode: "pomodoro",
-    startedAt: new Date(Date.now() - 300 * 60000).toISOString(),
-    endedAt: new Date(Date.now() - 290 * 60000).toISOString(),
-    plannedDuration: 1500,
-    actualDuration: 600, // abandoned at 10 min
-    linkedItem: {
-      sourceType: "task",
-      sourceId: "task-seed-2",
-      title: "Audit Kertas Kerja & Verifikasi Bukti",
-    },
-    status: "abandoned",
-    intervals: [],
-    interruptions: [
-      {
-        id: "int-2",
-        sessionId: "sess-seed-3",
-        startedAt: new Date(Date.now() - 292 * 60000).toISOString(),
-        reason: "Inspeksi mendadak dokumen klien",
-      },
-    ],
-    note: "Terpaksa dihentikan lebih awal untuk menghadiri briefing mendesak.",
-    createdAt: new Date(Date.now() - 300 * 60000).toISOString(),
-  },
-];
+const DEFAULT_SESSIONS: FocusSession[] = [];
 
 export function useFocusTimer() {
   const [state, setState] = useState<FocusTimerState>(() => {
     try {
       const saved = getRaw(FOCUS_STORAGE_KEY);
-      if (saved) return JSON.parse(saved);
+      if (saved) {
+        const parsed = JSON.parse(saved) as Partial<FocusTimerState>;
+        return {
+          sessions: filterExactSeedRecords(Array.isArray(parsed.sessions) ? parsed.sessions : [], LEGACY_FOCUS_TIMER_SEED_FINGERPRINTS.sessions, DYNAMIC_RUNTIME_TIMESTAMP_FIELDS),
+          activeSessionId: parsed.activeSessionId ?? null,
+          configs: Array.isArray(parsed.configs) ? parsed.configs : DEFAULT_CONFIGS,
+        };
+      }
     } catch (e) {
       console.error("Failed to load focus timer state", e);
     }

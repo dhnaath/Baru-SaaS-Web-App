@@ -1,4 +1,6 @@
 import React, { useState, useEffect, useMemo } from "react";
+import { loadSanitizedLocalCollection } from "@/core/legacySeed";
+import { LEGACY_CREATIVE_WORKSPACE_SEED_FINGERPRINTS } from "../legacySeedFingerprints";
 import {
   Type,
   Plus,
@@ -179,58 +181,10 @@ Memastikan seluruh model valuasi DCF, proyeksi arus kas, dan rasio solvabilitas 
   },
 ];
 
-const INITIAL_DOCS: WritingDoc[] = [
-  {
-    id: "doc-1",
-    title: "Kajian Kelayakan Ekspansi Pabrik Logistik Jawa Timur",
-    client: "PT Indo Surya Logistik",
-    category: "Strategi",
-    status: "In Review",
-    content: TEMPLATES[2].content,
-    updatedAt: "2026-09-18 14:30",
-  },
-  {
-    id: "doc-2",
-    title: "Proposal Penguatan Tata Kelola Risiko Perbankan",
-    client: "Bank Mitra Niaga Syariah",
-    category: "Proposal",
-    status: "Final",
-    content: TEMPLATES[0].content,
-    updatedAt: "2026-09-17 10:15",
-  },
-  {
-    id: "doc-3",
-    title: "Laporan Kemajuan Proyek Restrukturisasi Operasional",
-    client: "Samudra Maritim Lines",
-    category: "Laporan",
-    status: "Draft",
-    content: TEMPLATES[1].content,
-    updatedAt: "2026-09-19 09:20",
-  },
-  {
-    id: "doc-4",
-    title: "Pedoman Standar Review Due Diligence M&A",
-    client: "Internal All in One Advisory",
-    category: "SOP",
-    status: "Final",
-    content: TEMPLATES[3].content,
-    updatedAt: "2026-09-15 16:45",
-  },
-];
+const INITIAL_DOCS: WritingDoc[] = [];
 
 export function WritingView() {
-  const [docs, setDocs] = useState<WritingDoc[]>(() => {
-    try {
-      const saved = localStorage.getItem("aio_writing_documents_v1");
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
-      }
-    } catch {
-      // fallback
-    }
-    return INITIAL_DOCS;
-  });
+  const [docs, setDocs] = useState<WritingDoc[]>(() => loadSanitizedLocalCollection<WritingDoc>("aio_writing_documents_v1", LEGACY_CREATIVE_WORKSPACE_SEED_FINGERPRINTS.docs));
 
   const [activeDocId, setActiveDocId] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState("");

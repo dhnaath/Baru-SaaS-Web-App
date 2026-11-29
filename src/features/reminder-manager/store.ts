@@ -1,5 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { getRaw, setRaw } from "../../core/rawStorage";
+import { filterExactSeedRecords, DYNAMIC_RUNTIME_TIMESTAMP_FIELDS } from "../../core/legacySeed";
+import { LEGACY_REMINDER_SEED_FINGERPRINTS } from "./legacySeedFingerprints";
 import {
   ReminderRule,
   ReminderInstance,
@@ -18,100 +20,25 @@ interface ReminderState {
   logs: NotificationLog[];
 }
 
-const DEFAULT_RULES: ReminderRule[] = [
-  {
-    id: "rule-seed-1",
-    sourceApp: "calendar",
-    sourceId: "ev-1",
-    triggerType: "relative",
-    triggerConfig: {
-      anchorField: "eventStart",
-      offsetMinutes: -15,
-    },
-    channels: ["in_app", "push"],
-    status: "active",
-    message: "Pengingat: Weekly Alignment & Status Konsultan dimulai dalam 15 menit.",
-    createdAt: new Date().toISOString(),
-    updatedAt: new Date().toISOString(),
-  },
-  {
-    id: "rule-seed-2",
-    sourceApp: "task_manager",
-    sourceId: "task-seed-1",
-    triggerType: "relative",
-    triggerConfig: {
-      anchorField: "dueAt",
-      offsetMinutes: -60,
-    },
-    channels: ["in_app", "email"],
-    status: "active",
-    message: "Batas Waktu: Penyusunan Risalah Opini Hukum jatuh tempo dalam 1 jam.",
-    createdAt: new Date().toISOString(),
-    updatedAt: new Date().toISOString(),
-  },
-  {
-    id: "rule-seed-3",
-    sourceApp: "custom",
-    sourceId: "loc-office",
-    triggerType: "location",
-    triggerConfig: {
-      latitude: -6.2241,
-      longitude: 106.8097,
-      radiusMeters: 200,
-      event: "enter",
-      locationName: "Kantor Pusat / Sudirman Central",
-    },
-    channels: ["push", "in_app"],
-    status: "active",
-    message: "Selamat tiba di Menara Sudirman. Jangan lupa serahkan dokumen audit fisik ke meja arsip.",
-    createdAt: new Date().toISOString(),
-    updatedAt: new Date().toISOString(),
-  },
-];
+const DEFAULT_RULES: ReminderRule[] = [];
 
-const DEFAULT_INSTANCES: ReminderInstance[] = [
-  {
-    id: "inst-1",
-    ruleId: "rule-seed-1",
-    title: "Weekly Alignment & Status Konsultan Partner",
-    sourceApp: "calendar",
-    scheduledAt: new Date(Date.now() + 15 * 60000).toISOString(),
-    status: "pending",
-  },
-  {
-    id: "inst-2",
-    ruleId: "rule-seed-2",
-    title: "Penyusunan Risalah Opini Hukum Klien",
-    sourceApp: "task_manager",
-    scheduledAt: new Date(Date.now() + 60 * 60000).toISOString(),
-    status: "pending",
-  },
-  {
-    id: "inst-3",
-    ruleId: "rule-seed-3",
-    title: "Serahkan dokumen audit fisik ke meja arsip",
-    sourceApp: "custom",
-    scheduledAt: new Date(Date.now() - 30 * 60000).toISOString(),
-    status: "delivered",
-    sentAt: new Date(Date.now() - 30 * 60000).toISOString(),
-  },
-];
+const DEFAULT_INSTANCES: ReminderInstance[] = [];
 
-const DEFAULT_LOGS: NotificationLog[] = [
-  {
-    id: "log-1",
-    instanceId: "inst-3",
-    event: "delivered",
-    timestamp: new Date(Date.now() - 30 * 60000).toISOString(),
-    metadata: { channel: "in_app", status: "success" },
-  },
-];
+const DEFAULT_LOGS: NotificationLog[] = [];
 
 export function useReminderManager() {
   const [state, setState] = useState<ReminderState>(() => {
     try {
       const saved = getRaw(REMINDER_STORAGE_KEY);
-      if (saved) return JSON.parse(saved);
+      if (saved) {
+        const parsed = JSON.parse(saved) as Partial<ReminderState>;
+        return {
+          rules: filterExactSeedRecords(Array.isArray(parsed.rules) ? parsed.rules : [], LEGACY_REMINDER_SEED_FINGERPRINTS.rules, DYNAMIC_RUNTIME_TIMESTAMP_FIELDS),
+          instances: filterExactSeedRecords(Array.isArray(parsed.instances) ? parsed.instances : [], LEGACY_REMINDER_SEED_FINGERPRINTS.instances, DYNAMIC_RUNTIME_TIMESTAMP_FIELDS),
+          snoozes: Array.isArray(parsed.snoozes) ? parsed.snoozes : [],
+          logs: filterExactSeedRecords(Array.isArray(parsed.logs) ? parsed.logs : [], LEGACY_REMINDER_SEED_FINGERPRINTS.logs, DYNAMIC_RUNTIME_TIMESTAMP_FIELDS),
+        };
+      }
     } catch (e) {
       console.error("Failed to load reminder state", e);
     }

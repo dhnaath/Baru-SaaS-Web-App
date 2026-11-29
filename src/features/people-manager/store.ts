@@ -1,6 +1,8 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { createWorkspaceStorage } from "../../core/persistStorage";
+import { filterExactSeedRecords } from "../../core/legacySeed";
+import { LEGACY_PEOPLE_SEED_FINGERPRINTS } from "./legacySeedFingerprints";
 import {
   Person,
   Organization,
@@ -41,29 +43,7 @@ interface PeopleStore {
   setSelectedPersonId: (id: string | null) => void;
 }
 
-const INITIAL_ORGS: Organization[] = [
-  {
-    id: "org-1",
-    name: "PT Nusantara Digital Advisory",
-    industry: "Management & IT Consulting",
-    website: "https://advisory.nusantara.co.id",
-    notes: "Entitas konsultan utama (internal team)",
-  },
-  {
-    id: "org-2",
-    name: "PT Mandiri Mega Finansial",
-    industry: "Banking & Financial Services",
-    website: "https://mandirifin.co.id",
-    notes: "Klien korporat Tier 1 - Implementasi ERP & Core Banking",
-  },
-  {
-    id: "org-3",
-    name: "PT Cloud Hosting Solusindo",
-    industry: "Cloud Infrastructure",
-    website: "https://solusicloud.id",
-    notes: "Vendor penyedia cloud VPS dan SSL",
-  },
-];
+const INITIAL_ORGS: Organization[] = [];
 
 const INITIAL_TAGS: PersonTag[] = [
   { id: "tag-1", name: "Internal", color: "bg-emerald-500/20 text-emerald-300 border-emerald-500/40" },
@@ -73,186 +53,11 @@ const INITIAL_TAGS: PersonTag[] = [
   { id: "tag-5", name: "Stakeholder", color: "bg-rose-500/20 text-rose-300 border-rose-500/40" },
 ];
 
-const INITIAL_PEOPLE: Person[] = [
-  {
-    id: "per-01",
-    fullName: "Budi Santoso",
-    displayName: "Budi",
-    personType: "internal",
-    userId: "usr-01",
-    organizationId: "org-1",
-    jobTitle: "Principal Consultant & Delivery Lead",
-    notes: "Penanggung jawab utama proyek transformasi perbankan.",
-    status: "active",
-    tags: ["Internal", "Stakeholder"],
-    createdAt: "2026-08-01T08:00:00Z",
-    updatedAt: "2026-09-24T00:00:00Z",
-  },
-  {
-    id: "per-02",
-    fullName: "Siti Rahmawati",
-    displayName: "Siti",
-    personType: "internal",
-    userId: "usr-02",
-    organizationId: "org-1",
-    jobTitle: "Lead Solutions Architect",
-    notes: "Arsitek teknis sistem terdistribusi & keamanan siber.",
-    status: "active",
-    tags: ["Internal"],
-    createdAt: "2026-08-05T09:00:00Z",
-    updatedAt: "2026-09-24T00:00:00Z",
-  },
-  {
-    id: "per-03",
-    fullName: "Ir. Hendra Gunawan",
-    displayName: "Pak Hendra",
-    personType: "external",
-    organizationId: "org-2",
-    jobTitle: "VP Information Technology",
-    notes: "Pengambil keputusan utama pengadaan di PT Mandiri Mega Finansial.",
-    status: "active",
-    tags: ["Klien", "VIP", "Stakeholder"],
-    createdAt: "2026-08-15T11:00:00Z",
-    updatedAt: "2026-09-24T00:00:00Z",
-  },
-  {
-    id: "per-04",
-    fullName: "Maya Kusuma",
-    displayName: "Maya",
-    personType: "external",
-    organizationId: "org-2",
-    jobTitle: "Project Manager IT Governance",
-    notes: "Kontak operasional teknis harian dari sisi klien.",
-    status: "active",
-    tags: ["Klien"],
-    createdAt: "2026-08-16T14:00:00Z",
-    updatedAt: "2026-09-24T00:00:00Z",
-  },
-  {
-    id: "per-05",
-    fullName: "Rian Fajar Pratama",
-    displayName: "Rian",
-    personType: "external",
-    organizationId: "org-3",
-    jobTitle: "Senior Account Manager Cloud",
-    notes: "Pengelola SLA server infrastruktur dan kontrak tahunan.",
-    status: "active",
-    tags: ["Vendor"],
-    createdAt: "2026-08-20T10:00:00Z",
-    updatedAt: "2026-09-24T00:00:00Z",
-  },
-  {
-    id: "per-06",
-    fullName: "Hendra Gunawan (Alt)",
-    displayName: "Hendra G.",
-    personType: "external",
-    organizationId: "org-2",
-    jobTitle: "VP IT Mandiri",
-    notes: "Kandidat duplikat dari kartu nama lama.",
-    status: "active",
-    tags: ["Klien"],
-    createdAt: "2026-09-01T15:00:00Z",
-    updatedAt: "2026-09-24T00:00:00Z",
-  },
-];
+const INITIAL_PEOPLE: Person[] = [];
 
-const INITIAL_CONTACT_METHODS: ContactMethod[] = [
-  {
-    id: "cm-01",
-    personId: "per-01",
-    type: "email",
-    value: "budi.santoso@advisory.nusantara.co.id",
-    label: "Email Kerja",
-    isPrimary: true,
-  },
-  {
-    id: "cm-02",
-    personId: "per-01",
-    type: "phone",
-    value: "+62 811-2345-6789",
-    label: "WhatsApp / Mobile",
-    isPrimary: false,
-  },
-  {
-    id: "cm-03",
-    personId: "per-02",
-    type: "email",
-    value: "siti.rahma@advisory.nusantara.co.id",
-    label: "Email Kerja",
-    isPrimary: true,
-  },
-  {
-    id: "cm-04",
-    personId: "per-03",
-    type: "email",
-    value: "hendra.gunawan@mandirifin.co.id",
-    label: "Email Korporat",
-    isPrimary: true,
-  },
-  {
-    id: "cm-05",
-    personId: "per-03",
-    type: "phone",
-    value: "+62 812-9988-7766",
-    label: "WhatsApp Kantor",
-    isPrimary: false,
-  },
-  {
-    id: "cm-06",
-    personId: "per-04",
-    type: "email",
-    value: "maya.kusuma@mandirifin.co.id",
-    label: "Email Kantor",
-    isPrimary: true,
-  },
-  {
-    id: "cm-07",
-    personId: "per-05",
-    type: "email",
-    value: "rian@solusicloud.id",
-    label: "Email Dukungan",
-    isPrimary: true,
-  },
-  {
-    id: "cm-08",
-    personId: "per-06",
-    type: "email",
-    value: "hendra.gunawan@mandirifin.co.id", // duplicate email
-    label: "Email",
-    isPrimary: true,
-  },
-];
+const INITIAL_CONTACT_METHODS: ContactMethod[] = [];
 
-const INITIAL_RELATIONSHIPS: Relationship[] = [
-  {
-    id: "rel-01",
-    fromPersonId: "per-02",
-    toPersonId: "per-01",
-    type: "reports_to",
-    note: "Siti melapor langsung ke Budi Santoso untuk deliverable arsitektur.",
-  },
-  {
-    id: "rel-02",
-    fromPersonId: "per-01",
-    toPersonId: "per-02",
-    type: "manager_of",
-    note: "Budi adalah atasan teknis Siti.",
-  },
-  {
-    id: "rel-03",
-    fromPersonId: "per-04",
-    toPersonId: "per-03",
-    type: "reports_to",
-    note: "Maya melapor ke Pak Hendra di divisi IT Governance.",
-  },
-  {
-    id: "rel-04",
-    fromPersonId: "per-01",
-    toOrganizationId: "org-2",
-    type: "client_of",
-    note: "Konsultan penasihat untuk PT Mandiri Mega Finansial.",
-  },
-];
+const INITIAL_RELATIONSHIPS: Relationship[] = [];
 
 export const usePeopleStore = create<PeopleStore>()(
   persist(
@@ -431,6 +236,17 @@ export const usePeopleStore = create<PeopleStore>()(
     {
       name: "ecosystem-people-manager-storage",
       storage: createWorkspaceStorage(),
+      version: 1,
+      migrate: (persistedState: unknown) => {
+        const state = (persistedState || {}) as Partial<PeopleStore>;
+        return {
+          ...state,
+          organizations: filterExactSeedRecords(Array.isArray(state.organizations) ? state.organizations : [], LEGACY_PEOPLE_SEED_FINGERPRINTS.organizations),
+          people: filterExactSeedRecords(Array.isArray(state.people) ? state.people : [], LEGACY_PEOPLE_SEED_FINGERPRINTS.people),
+          contactMethods: filterExactSeedRecords(Array.isArray(state.contactMethods) ? state.contactMethods : [], LEGACY_PEOPLE_SEED_FINGERPRINTS.contactMethods),
+          relationships: filterExactSeedRecords(Array.isArray(state.relationships) ? state.relationships : [], LEGACY_PEOPLE_SEED_FINGERPRINTS.relationships),
+        } as PeopleStore;
+      },
     }
   )
 );

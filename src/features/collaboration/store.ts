@@ -7,6 +7,8 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { createWorkspaceStorage } from "../../core/persistStorage";
+import { filterExactSeedRecords } from "../../core/legacySeed";
+import { LEGACY_COLLABORATION_SEED_FINGERPRINTS } from "./legacySeedFingerprints";
 import { getCurrentSession } from "../../core/session";
 import { DEFAULT_WORKSPACE_ID } from "../../core/storage";
 import {
@@ -106,88 +108,24 @@ const INITIAL_ROLES: Role[] = [
   },
 ];
 
-const INITIAL_MEMBERS: Member[] = [
-  { id: "m-1", workspaceId: "ws-main", userId: "u-andi", name: "Andi Pratama", email: "andi@company.com", roleId: "role-admin", roleName: "Workspace Administrator", status: "active", joinedAt: "2026-01-10" },
-  { id: "m-2", workspaceId: "ws-main", userId: "u-dhia", name: "Dhia Ramadhan", email: "dhia@company.com", roleId: "role-editor", roleName: "Standard Editor", status: "active", joinedAt: "2026-02-15" },
-  { id: "m-3", workspaceId: "ws-main", userId: "u-siti", name: "Siti Rahma", email: "siti@company.com", roleId: "role-editor", roleName: "Standard Editor", status: "active", joinedAt: "2026-03-01" },
-  { id: "m-4", workspaceId: "ws-main", userId: "u-budi", name: "Budi Santoso", email: "budi@company.com", roleId: "role-finance", roleName: "Finance Approver", status: "active", joinedAt: "2026-03-20" },
-  { id: "m-5", workspaceId: "ws-main", userId: "u-ext", name: "Klien Sponsor (Bank Mandiri)", email: "mandiri@client.com", roleId: "role-viewer", roleName: "Read-Only Stakeholder", status: "invited", joinedAt: "2026-09-21" },
-];
+const INITIAL_MEMBERS: Member[] = [];
 
-const INITIAL_TEAMS: Team[] = [
-  { id: "team-eng", workspaceId: "ws-main", name: "Core Engineering", description: "Architecture, backend engines, and database migrations", memberIds: ["m-1", "m-2"] },
-  { id: "team-design", workspaceId: "ws-main", name: "Product Design", description: "UI/UX, brand design kits, and deliverable review", memberIds: ["m-3"] },
-  { id: "team-finance", workspaceId: "ws-main", name: "Finance & Governance", description: "Budget audits, reconciliations, and vendor contracts", memberIds: ["m-4"] },
-];
+const INITIAL_TEAMS: Team[] = [];
 
-const INITIAL_COMMENTS: GenericComment[] = [
-  {
-    id: "cm-1",
-    entityType: "deliverable",
-    entityId: "deliv-01",
-    entityTitle: "Client Portal Security & RBAC Architecture",
-    authorId: "u-dhia",
-    authorName: "Dhia Ramadhan",
-    content: "Please ensure session timeout matches the 15-minute banking regulatory guideline.",
-    mentions: ["u-andi"],
-    createdAt: "2026-09-22T08:30:00Z",
-  },
-  {
-    id: "cm-2",
-    entityType: "task",
-    entityId: "task-auto-801",
-    entityTitle: "Implement SyncEvent dispatcher for Task Manager",
-    authorId: "u-andi",
-    authorName: "Andi Pratama",
-    content: "SyncEvent payloads must adhere strictly to deterministic search specs.",
-    mentions: [],
-    createdAt: "2026-09-23T10:15:00Z",
-  },
-];
+const INITIAL_COMMENTS: GenericComment[] = [];
 
-const INITIAL_SHARES: Share[] = [
-  {
-    id: "sh-1",
-    entityType: "deliverable",
-    entityId: "deliv-01",
-    entityTitle: "Client Portal Security & RBAC Architecture",
-    sharedWithType: "team",
-    sharedWithId: "team-eng",
-    sharedWithName: "Core Engineering",
-    permissionLevel: "edit",
-    sharedBy: "Andi Pratama",
-    sharedAt: "2026-09-20T11:00:00Z",
-  },
-  {
-    id: "sh-2",
-    entityType: "deliverable",
-    entityId: "deliv-02",
-    entityTitle: "Brand Asset Kit & Marketing Design System",
-    sharedWithType: "link",
-    sharedWithName: "Public Partner Link",
-    permissionLevel: "view",
-    sharedBy: "Siti Rahma",
-    sharedAt: "2026-09-22T14:00:00Z",
-    token: "tok-sec-9812401",
-    expiresAt: "2026-10-22",
-  },
-];
+const INITIAL_SHARES: Share[] = [];
 
-const INITIAL_ACTIVITY: ActivityFeedItem[] = [
-  { id: "act-1", workspaceId: "ws-main", actorId: "u-andi", actorName: "Andi Pratama", action: "created", entityType: "meeting", entityId: "mtg-02", entityTitle: "Weekly Engineering Sync — Sprint 43", sourceApp: "meeting_manager", timestamp: "2026-09-24T09:00:00Z" },
-  { id: "act-2", workspaceId: "ws-main", actorId: "u-dhia", actorName: "Dhia Ramadhan", action: "commented", entityType: "deliverable", entityId: "deliv-01", entityTitle: "Client Portal Security Specification", sourceApp: "deliverable_manager", timestamp: "2026-09-23T14:20:00Z" },
-  { id: "act-3", workspaceId: "ws-main", actorId: "u-siti", actorName: "Siti Rahma", action: "completed", entityType: "workflow", entityId: "wf-inst-2", entityTitle: "Brand Asset Kit Pipeline", sourceApp: "workflow_manager", timestamp: "2026-09-23T11:00:00Z" },
-  { id: "act-4", workspaceId: "ws-main", actorId: "u-andi", actorName: "Andi Pratama", action: "shared", entityType: "deliverable", entityId: "deliv-01", entityTitle: "RBAC Architecture", sourceApp: "collaboration", timestamp: "2026-09-22T10:00:00Z" },
-];
+const INITIAL_ACTIVITY: ActivityFeedItem[] = [];
 
 export const useCollaborationStore = create<CollaborationStore>()(
   persist(
     (set) => ({
       workspace: {
         id: "ws-main",
-        name: "PT Nusantara Digital Workspace",
+        name: "Workspace Utama",
         plan: "enterprise",
-        ownerId: "u-andi",
+        ownerId: "local-owner",
         createdAt: "2026-01-01T00:00:00Z",
       },
       members: INITIAL_MEMBERS,
@@ -317,6 +255,22 @@ export const useCollaborationStore = create<CollaborationStore>()(
     {
       name: "ecosystem-collaboration-storage",
       storage: createWorkspaceStorage(),
+      version: 1,
+      migrate: (persistedState: unknown) => {
+        const state = (persistedState || {}) as Partial<CollaborationStore>;
+        const ws = state.workspace && state.workspace.name === "PT Nusantara Digital Workspace" && state.workspace.ownerId === "u-andi"
+          ? { ...state.workspace, name: "Workspace Utama", ownerId: "local-owner" }
+          : state.workspace;
+        return {
+          ...state,
+          workspace: ws,
+          members: filterExactSeedRecords(Array.isArray(state.members) ? state.members : [], LEGACY_COLLABORATION_SEED_FINGERPRINTS.members),
+          teams: filterExactSeedRecords(Array.isArray(state.teams) ? state.teams : [], LEGACY_COLLABORATION_SEED_FINGERPRINTS.teams),
+          comments: filterExactSeedRecords(Array.isArray(state.comments) ? state.comments : [], LEGACY_COLLABORATION_SEED_FINGERPRINTS.comments),
+          shares: filterExactSeedRecords(Array.isArray(state.shares) ? state.shares : [], LEGACY_COLLABORATION_SEED_FINGERPRINTS.shares),
+          activityFeed: filterExactSeedRecords(Array.isArray(state.activityFeed) ? state.activityFeed : [], LEGACY_COLLABORATION_SEED_FINGERPRINTS.activityFeed),
+        } as CollaborationStore;
+      },
     }
   )
 );

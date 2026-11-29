@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Workflow,
   Link2,
@@ -8,6 +8,7 @@ import {
   CheckCircle2,
   ArrowRightLeft,
   Boxes,
+  Trash2,
 } from "lucide-react";
 import { useShellSections } from "@/app/shell-sections";
 
@@ -24,71 +25,27 @@ interface InterdependenceItem {
   stabilityStatus: "Stabil & Harmonis" | "Perlu Penyeimbangan" | "Fluktuatif";
 }
 
+const STORAGE_KEY = "aio_society_interdependence_items_v1";
+
+function loadItems(): InterdependenceItem[] {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    return raw ? (JSON.parse(raw) as InterdependenceItem[]) : [];
+  } catch {
+    return [];
+  }
+}
+
 export function InterdependenceView() {
   const [activeType, setActiveType] = useState<string>("Semua");
   const [searchQuery, setSearchQuery] = useState<string>("");
-  const [items, setItems] = useState<InterdependenceItem[]>([
-    {
-      id: "dep-1",
-      systemName: "Siklus Konsultansi & Keberlanjutan Finansial Klien",
-      type: "Simbiosis Mutualisme",
-      entityA: "Firma Konsultan (Client OS)",
-      providesToB: "Navigasi strategis, pemangkasan risiko regulasi, dan optimasi struktur modal",
-      entityB: "Klien Korporasi & Retainer",
-      providesToA: "Arus kas berulang yang stabil, data riil dinamika pasar, dan perluasan reputasi",
-      interdependenceScore: "Kritis",
-      resilienceMechanism: "Kontrak multi-tahun berbasis SLA dengan pembagian nilai tambah (gain-share)",
-      stabilityStatus: "Stabil & Harmonis",
-    },
-    {
-      id: "dep-2",
-      systemName: "Jaringan Tenaga Ahli & Distribusi Proyek",
-      type: "Aliran Nilai Ekosistem",
-      entityA: "Firma / Platform Sentral",
-      providesToB: "Akses pipeline klien enterprise, sistem manajemen tugas, dan proteksi hukum",
-      entityB: "Spesialis & Konsultan Rekanan",
-      providesToA: "Kapabilitas teknis mendalam (niche), fleksibilitas delivery, dan skala kapasitas",
-      interdependenceScore: "Kuat",
-      resilienceMechanism: "Standardisasi metodologi kerja & skema bagi hasil transparan",
-      stabilityStatus: "Stabil & Harmonis",
-    },
-    {
-      id: "dep-3",
-      systemName: "Keluarga Inti & Entitas Bisnis Usaha",
-      type: "Penopang Finansial",
-      entityA: "Entitas Bisnis / Portofolio",
-      providesToB: "Dividen berkala, jaminan stabilitas ekonomi, dan wahana aktualisasi trah",
-      entityB: "Keluarga & Trah Pemilik",
-      providesToA: "Legitimasi kepemilikan, modal sabar (patient capital), dan komitmen lintas masa",
-      interdependenceScore: "Kritis",
-      resilienceMechanism: "Protokol Family Office & pemisahan tegas rekening domestik vs korporasi",
-      stabilityStatus: "Stabil & Harmonis",
-    },
-    {
-      id: "dep-4",
-      systemName: "Infrastruktur Teknologi & Kedaulatan Data",
-      type: "Ketahanan Operasional",
-      entityA: "Penyedia Cloud & Security Partner",
-      providesToB: "Skalabilitas komputasi, proteksi siber, dan ketersediaan sistem 24/7",
-      entityB: "Tim Pengembang & Operasional",
-      providesToA: "Pemberian feedback arsitektur, kepatuhan pembayaran rutin, dan lisensi enterprise",
-      interdependenceScore: "Kuat",
-      resilienceMechanism: "Multi-cloud failover & portabilitas kontainer docker mandiri",
-      stabilityStatus: "Perlu Penyeimbangan",
-    },
-    {
-      id: "dep-5",
-      systemName: "Komunitas Pembelajar & Inovasi Riset",
-      type: "Aliran Nilai Ekosistem",
-      entityA: "Lembaga Riset & Komunitas Alumni",
-      providesToB: "Inkubasi ide segar, wacana akademik terkini, dan jaringan sosial kerabat",
-      entityB: "Praktisi & Konsultan Senior",
-      providesToA: "Mentorship riil, studi kasus dunia nyata, dan beasiswa/sponsor inisiatif",
-      interdependenceScore: "Moderat",
-      resilienceMechanism: "Forum temu rutin dwibulanan & buletin wawasan berkala",
-      stabilityStatus: "Stabil & Harmonis",
-    },
-  ]);
+  const [items, setItems] = useState<InterdependenceItem[]>(loadItems);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+    } catch {}
+  }, [items]);
 
   const [showAddModal, setShowAddModal] = useState(false);
   const [systemName, setSystemName] = useState("");
@@ -161,6 +118,11 @@ export function InterdependenceView() {
     }
   };
 
+  const criticalCount = items.filter((i) => i.interdependenceScore === "Kritis").length;
+  const harmoniousCount = items.filter((i) => i.stabilityStatus === "Stabil & Harmonis").length;
+  const harmoniousPct = items.length > 0 ? Math.round((harmoniousCount / items.length) * 100) : 0;
+  const rebalancingCount = items.filter((i) => i.stabilityStatus !== "Stabil & Harmonis").length;
+
   const [activeSection, setActiveSection] = useState<string>("metrik");
   const goSection = (id: string) => {
     setActiveSection(id);
@@ -174,7 +136,10 @@ export function InterdependenceView() {
 
   return (
     <div className="space-y-6">
-      {/* Header Metric Cards */}
+      <p className="text-[11px] text-muted-foreground">
+        Pemetaan interdependensi disimpan secara lokal di browser/perangkat ini dan belum tersinkron ke server.
+      </p>
+
       <div id="soc-idep-metrik" className="scroll-mt-24 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="p-4 rounded-xl border border-border bg-card shadow-xs">
           <div className="flex items-center justify-between">
@@ -185,22 +150,20 @@ export function InterdependenceView() {
           </div>
           <div className="mt-2 flex items-baseline gap-2">
             <span className="text-2xl font-bold text-foreground">{items.length}</span>
-            <span className="text-xs text-muted-foreground">Jaringan resiprokal</span>
+            <span className="text-xs text-muted-foreground">Jaringan tercatat</span>
           </div>
         </div>
 
         <div className="p-4 rounded-xl border border-border bg-card shadow-xs">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-muted-foreground">Tingkat Simbiosis Kritis</span>
+            <span className="text-xs font-medium text-muted-foreground">Simbiosis Kritis</span>
             <div className="p-2 rounded-lg bg-rose-500/10 text-rose-600 dark:text-rose-400">
               <Link2 className="size-4" />
             </div>
           </div>
           <div className="mt-2 flex items-baseline gap-2">
-            <span className="text-2xl font-bold text-rose-600 dark:text-rose-400">
-              {items.filter((i) => i.interdependenceScore === "Kritis").length}
-            </span>
-            <span className="text-xs text-muted-foreground">Fokus proteksi stabilitas</span>
+            <span className="text-2xl font-bold text-rose-600 dark:text-rose-400">{criticalCount}</span>
+            <span className="text-xs text-muted-foreground">Prioritas stabilitas</span>
           </div>
         </div>
 
@@ -212,31 +175,25 @@ export function InterdependenceView() {
             </div>
           </div>
           <div className="mt-2 flex items-baseline gap-2">
-            <span className="text-2xl font-bold text-emerald-600 dark:text-emerald-400">
-              {Math.round(
-                (items.filter((i) => i.stabilityStatus === "Stabil & Harmonis").length / items.length) * 100
-              )}
-              %
-            </span>
-            <span className="text-xs text-muted-foreground">Ekosistem tangguh</span>
+            <span className="text-2xl font-bold text-emerald-600 dark:text-emerald-400">{harmoniousPct}%</span>
+            <span className="text-xs text-muted-foreground">({harmoniousCount} dari {items.length})</span>
           </div>
         </div>
 
         <div className="p-4 rounded-xl border border-border bg-card shadow-xs">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-muted-foreground">Dinamika Alur</span>
+            <span className="text-xs font-medium text-muted-foreground">Perlu Penyeimbangan</span>
             <div className="p-2 rounded-lg bg-purple-500/10 text-purple-600 dark:text-purple-400">
               <RefreshCw className="size-4" />
             </div>
           </div>
           <div className="mt-2 flex items-baseline gap-2">
-            <span className="text-2xl font-bold text-foreground">Dua Arah</span>
-            <span className="text-xs text-muted-foreground">Mutual self-sustaining</span>
+            <span className="text-2xl font-bold text-foreground">{rebalancingCount}</span>
+            <span className="text-xs text-muted-foreground">Relasi non-stabil</span>
           </div>
         </div>
       </div>
 
-      {/* Categories & Search */}
       <div id="soc-idep-filter" className="scroll-mt-24 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0">
           {types.map((t) => (
@@ -277,12 +234,20 @@ export function InterdependenceView() {
         </div>
       </div>
 
-      {/* Cards List */}
       <div id="soc-idep-peta" className="scroll-mt-24 grid grid-cols-1 gap-4">
-        {filteredItems.map((item) => (
-          <div key={item.id} className="p-4 rounded-xl border border-border bg-card shadow-xs space-y-3">
-            <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2">
-              <div>
+        {filteredItems.length === 0 ? (
+          <div className="p-8 rounded-xl border border-dashed border-border bg-card/50 text-center space-y-2">
+            <p className="text-sm font-semibold text-foreground">
+              {items.length === 0 ? "Belum ada peta interdependensi" : "Tidak ada data yang cocok dengan filter"}
+            </p>
+            <p className="text-xs text-muted-foreground">
+              Klik "Petakan Interdependensi" untuk mencatat relasi timbal balik antara entitas kunci Anda.
+            </p>
+          </div>
+        ) : (
+          filteredItems.map((item) => (
+            <div key={item.id} className="p-4 rounded-xl border border-border bg-card shadow-xs space-y-3">
+              <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2">
                 <div className="flex items-center gap-2 flex-wrap">
                   <h3 className="text-sm font-bold text-foreground">{item.systemName}</h3>
                   <span className="px-2 py-0.5 rounded text-[10px] font-medium bg-muted text-muted-foreground border border-border/50">
@@ -295,55 +260,56 @@ export function InterdependenceView() {
                     {item.stabilityStatus}
                   </span>
                 </div>
-              </div>
-            </div>
-
-            {/* Reciprocal Value Flow Diagram */}
-            <div className="p-3 rounded-lg bg-muted/40 space-y-2.5 text-xs">
-              <div className="flex items-center justify-between gap-2 border-b border-border/50 pb-2">
-                <div className="flex items-center gap-1.5 font-semibold text-foreground min-w-[120px]">
-                  <Boxes className="size-3.5 text-primary" />
-                  <span>{item.entityA}</span>
-                </div>
-                <div className="flex-1 flex items-center gap-2 text-muted-foreground px-2">
-                  <span className="text-[11px] truncate flex-1 text-right">memberikan: {item.providesToB}</span>
-                  <ArrowRightLeft className="size-3.5 text-primary shrink-0" />
-                </div>
-                <div className="flex items-center gap-1.5 font-semibold text-foreground min-w-[120px] justify-end">
-                  <span>{item.entityB}</span>
-                  <Boxes className="size-3.5 text-secondary-foreground" />
-                </div>
+                <button
+                  type="button"
+                  onClick={() => setItems((prev) => prev.filter((x) => x.id !== item.id))}
+                  className="p-1 rounded-md text-muted-foreground hover:text-rose-500 self-end sm:self-start"
+                  title="Hapus pemetaan"
+                >
+                  <Trash2 className="size-3.5" />
+                </button>
               </div>
 
-              <div className="flex items-center justify-between gap-2 pt-0.5">
-                <div className="flex-1 text-[11px] text-muted-foreground">
-                  <strong className="text-foreground">Resiprositas Balik:</strong> {item.entityB} menyediakan: {item.providesToA}
+              <div className="p-3 rounded-lg bg-muted/40 space-y-2.5 text-xs">
+                <div className="flex items-center justify-between gap-2 border-b border-border/50 pb-2">
+                  <div className="flex items-center gap-1.5 font-semibold text-foreground min-w-[120px]">
+                    <Boxes className="size-3.5 text-primary" />
+                    <span>{item.entityA}</span>
+                  </div>
+                  <div className="flex-1 flex items-center gap-2 text-muted-foreground px-2">
+                    <span className="text-[11px] truncate flex-1 text-right">memberikan: {item.providesToB}</span>
+                    <ArrowRightLeft className="size-3.5 text-primary shrink-0" />
+                  </div>
+                  <div className="flex items-center gap-1.5 font-semibold text-foreground min-w-[120px] justify-end">
+                    <span>{item.entityB}</span>
+                    <Boxes className="size-3.5 text-secondary-foreground" />
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-between gap-2 pt-0.5">
+                  <div className="flex-1 text-[11px] text-muted-foreground">
+                    <strong className="text-foreground">Resiprositas Balik:</strong> {item.entityB} menyediakan: {item.providesToA}
+                  </div>
                 </div>
               </div>
-            </div>
 
-            {/* Resilience Mechanism */}
-            <div className="bg-primary/5 border border-primary/20 p-2.5 rounded-lg text-xs">
-              <span className="text-[11px] font-semibold text-primary block mb-0.5">
-                🛡️ Mekanisme Ketahanan & Jaring Pengaman:
-              </span>
-              <p className="text-foreground/90">{item.resilienceMechanism}</p>
+              <div className="bg-primary/5 border border-primary/20 p-2.5 rounded-lg text-xs">
+                <span className="text-[11px] font-semibold text-primary block mb-0.5">
+                  Mekanisme Ketahanan & Jaring Pengaman:
+                </span>
+                <p className="text-foreground/90">{item.resilienceMechanism}</p>
+              </div>
             </div>
-          </div>
-        ))}
+          ))
+        )}
       </div>
 
-      {/* Add Modal */}
       {showAddModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
           <div className="w-full max-w-lg bg-card border border-border rounded-xl shadow-2xl p-5 space-y-4">
             <div className="flex items-center justify-between border-b border-border pb-3">
-              <h3 className="text-sm font-bold text-foreground">Petakan Ketergantungan Timbal Balik (Interdependence)</h3>
-              <button
-                type="button"
-                onClick={() => setShowAddModal(false)}
-                className="text-muted-foreground hover:text-foreground text-xs"
-              >
+              <h3 className="text-sm font-bold text-foreground">Petakan Ketergantungan Timbal Balik</h3>
+              <button type="button" onClick={() => setShowAddModal(false)} className="text-muted-foreground hover:text-foreground text-xs">
                 Tutup
               </button>
             </div>
@@ -351,23 +317,13 @@ export function InterdependenceView() {
             <div className="space-y-3 text-xs">
               <div>
                 <label className="block text-muted-foreground mb-1 font-medium">Nama Sistem / Relasi Timbal Balik</label>
-                <input
-                  type="text"
-                  placeholder="Contoh: Ekosistem Retainer Klien & Kemitraan Konsultan"
-                  value={systemName}
-                  onChange={(e) => setSystemName(e.target.value)}
-                  className="w-full px-3 py-1.5 rounded-lg border border-border bg-card text-foreground focus:outline-hidden focus:ring-1 focus:ring-primary"
-                />
+                <input type="text" placeholder="Nama relasi sistem" value={systemName} onChange={(e) => setSystemName(e.target.value)} className="w-full px-3 py-1.5 rounded-lg border border-border bg-card text-foreground" />
               </div>
 
               <div className="grid grid-cols-2 gap-2">
                 <div>
                   <label className="block text-muted-foreground mb-1 font-medium">Tipe Relasi</label>
-                  <select
-                    value={type}
-                    onChange={(e) => setType(e.target.value as any)}
-                    className="w-full px-3 py-1.5 rounded-lg border border-border bg-card text-foreground focus:outline-hidden focus:ring-1 focus:ring-primary"
-                  >
+                  <select value={type} onChange={(e) => setType(e.target.value as InterdependenceItem["type"])} className="w-full px-3 py-1.5 rounded-lg border border-border bg-card text-foreground">
                     <option value="Simbiosis Mutualisme">Simbiosis Mutualisme</option>
                     <option value="Aliran Nilai Ekosistem">Aliran Nilai Ekosistem</option>
                     <option value="Penopang Finansial">Penopang Finansial</option>
@@ -376,14 +332,10 @@ export function InterdependenceView() {
                 </div>
                 <div>
                   <label className="block text-muted-foreground mb-1 font-medium">Kekuatan Ketergantungan</label>
-                  <select
-                    value={interdependenceScore}
-                    onChange={(e) => setInterdependenceScore(e.target.value as any)}
-                    className="w-full px-3 py-1.5 rounded-lg border border-border bg-card text-foreground focus:outline-hidden focus:ring-1 focus:ring-primary"
-                  >
-                    <option value="Kritis">Kritis (Saling Menentukan Hidup-Mati)</option>
-                    <option value="Kuat">Kuat (Pengaruh Signifikan)</option>
-                    <option value="Moderat">Moderat (Saling Melengkapi)</option>
+                  <select value={interdependenceScore} onChange={(e) => setInterdependenceScore(e.target.value as InterdependenceItem["interdependenceScore"])} className="w-full px-3 py-1.5 rounded-lg border border-border bg-card text-foreground">
+                    <option value="Kritis">Kritis</option>
+                    <option value="Kuat">Kuat</option>
+                    <option value="Moderat">Moderat</option>
                   </select>
                 </div>
               </div>
@@ -391,67 +343,33 @@ export function InterdependenceView() {
               <div className="grid grid-cols-2 gap-2">
                 <div>
                   <label className="block text-muted-foreground mb-1 font-medium">Pihak A</label>
-                  <input
-                    type="text"
-                    placeholder="Contoh: Firma Konsultan"
-                    value={entityA}
-                    onChange={(e) => setEntityA(e.target.value)}
-                    className="w-full px-3 py-1.5 rounded-lg border border-border bg-card text-foreground focus:outline-hidden focus:ring-1 focus:ring-primary"
-                  />
+                  <input type="text" placeholder="Nama pihak A" value={entityA} onChange={(e) => setEntityA(e.target.value)} className="w-full px-3 py-1.5 rounded-lg border border-border bg-card text-foreground" />
                 </div>
                 <div>
-                  <label className="block text-muted-foreground mb-1 font-medium">Apa yang Diberikan A kepada B?</label>
-                  <input
-                    type="text"
-                    placeholder="Contoh: Layanan valuasi & strategi"
-                    value={providesToB}
-                    onChange={(e) => setProvidesToB(e.target.value)}
-                    className="w-full px-3 py-1.5 rounded-lg border border-border bg-card text-foreground focus:outline-hidden focus:ring-1 focus:ring-primary"
-                  />
+                  <label className="block text-muted-foreground mb-1 font-medium">Kontribusi A ke B</label>
+                  <input type="text" placeholder="Nilai yang diberikan A" value={providesToB} onChange={(e) => setProvidesToB(e.target.value)} className="w-full px-3 py-1.5 rounded-lg border border-border bg-card text-foreground" />
                 </div>
               </div>
 
               <div className="grid grid-cols-2 gap-2">
                 <div>
                   <label className="block text-muted-foreground mb-1 font-medium">Pihak B</label>
-                  <input
-                    type="text"
-                    placeholder="Contoh: Klien Korporat"
-                    value={entityB}
-                    onChange={(e) => setEntityB(e.target.value)}
-                    className="w-full px-3 py-1.5 rounded-lg border border-border bg-card text-foreground focus:outline-hidden focus:ring-1 focus:ring-primary"
-                  />
+                  <input type="text" placeholder="Nama pihak B" value={entityB} onChange={(e) => setEntityB(e.target.value)} className="w-full px-3 py-1.5 rounded-lg border border-border bg-card text-foreground" />
                 </div>
                 <div>
-                  <label className="block text-muted-foreground mb-1 font-medium">Apa yang Diberikan B kepada A?</label>
-                  <input
-                    type="text"
-                    placeholder="Contoh: Pendapatan retainer rutin"
-                    value={providesToA}
-                    onChange={(e) => setProvidesToA(e.target.value)}
-                    className="w-full px-3 py-1.5 rounded-lg border border-border bg-card text-foreground focus:outline-hidden focus:ring-1 focus:ring-primary"
-                  />
+                  <label className="block text-muted-foreground mb-1 font-medium">Kontribusi B ke A</label>
+                  <input type="text" placeholder="Nilai yang diberikan B" value={providesToA} onChange={(e) => setProvidesToA(e.target.value)} className="w-full px-3 py-1.5 rounded-lg border border-border bg-card text-foreground" />
                 </div>
               </div>
 
               <div>
-                <label className="block text-muted-foreground mb-1 font-medium">Mekanisme Ketahanan (Resilience Mechanism)</label>
-                <input
-                  type="text"
-                  placeholder="Aturan main, SLA, cadangan kontinjensi, mitigasi..."
-                  value={resilienceMechanism}
-                  onChange={(e) => setResilienceMechanism(e.target.value)}
-                  className="w-full px-3 py-1.5 rounded-lg border border-border bg-card text-foreground focus:outline-hidden focus:ring-1 focus:ring-primary"
-                />
+                <label className="block text-muted-foreground mb-1 font-medium">Mekanisme Ketahanan</label>
+                <input type="text" placeholder="Aturan main, SLA, cadangan kontinjensi..." value={resilienceMechanism} onChange={(e) => setResilienceMechanism(e.target.value)} className="w-full px-3 py-1.5 rounded-lg border border-border bg-card text-foreground" />
               </div>
 
               <div>
                 <label className="block text-muted-foreground mb-1 font-medium">Status Kestabilan</label>
-                <select
-                  value={stabilityStatus}
-                  onChange={(e) => setStabilityStatus(e.target.value as any)}
-                  className="w-full px-3 py-1.5 rounded-lg border border-border bg-card text-foreground focus:outline-hidden focus:ring-1 focus:ring-primary"
-                >
+                <select value={stabilityStatus} onChange={(e) => setStabilityStatus(e.target.value as InterdependenceItem["stabilityStatus"])} className="w-full px-3 py-1.5 rounded-lg border border-border bg-card text-foreground">
                   <option value="Stabil & Harmonis">Stabil & Harmonis</option>
                   <option value="Perlu Penyeimbangan">Perlu Penyeimbangan</option>
                   <option value="Fluktuatif">Fluktuatif</option>
@@ -460,20 +378,8 @@ export function InterdependenceView() {
             </div>
 
             <div className="flex items-center justify-end gap-2 pt-2 border-t border-border">
-              <button
-                type="button"
-                onClick={() => setShowAddModal(false)}
-                className="px-3 py-1.5 rounded-lg text-xs font-medium border border-border hover:bg-muted text-muted-foreground"
-              >
-                Batal
-              </button>
-              <button
-                type="button"
-                onClick={handleAddItem}
-                className="px-3 py-1.5 rounded-lg text-xs font-medium bg-primary text-primary-foreground hover:bg-primary/90"
-              >
-                Simpan Interdependensi
-              </button>
+              <button type="button" onClick={() => setShowAddModal(false)} className="px-3 py-1.5 rounded-lg text-xs font-medium border border-border hover:bg-muted text-muted-foreground">Batal</button>
+              <button type="button" onClick={handleAddItem} className="px-3 py-1.5 rounded-lg text-xs font-medium bg-primary text-primary-foreground hover:bg-primary/90">Simpan Interdependensi</button>
             </div>
           </div>
         </div>

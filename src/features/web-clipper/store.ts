@@ -7,6 +7,8 @@ import {
   PromotionRecord,
 } from "./types";
 import { getRaw, setRaw } from "../../core/rawStorage";
+import { filterExactSeedRecords, DYNAMIC_RUNTIME_TIMESTAMP_FIELDS } from "../../core/legacySeed";
+import { LEGACY_WEB_CLIPPER_SEED_FINGERPRINTS } from "./legacySeedFingerprints";
 
 const STORAGE_KEY = "aio_web_clipper_data_v1";
 
@@ -16,71 +18,9 @@ const DEFAULT_FOLDERS: ClipFolder[] = [
   { id: "fld-infra", name: "Infrastruktur & Cloud", parentFolderId: null },
 ];
 
-const DEFAULT_CLIPS: Clip[] = [
-  {
-    id: "clip-1",
-    type: "article",
-    sourcePage: {
-      url: "https://example.org/valuation-survey",
-      title: "Business Valuation Methods: A Practitioner Survey",
-      domain: "example.org",
-      publishedAt: "2023-12-18",
-      accessedAt: new Date(Date.now() - 1000 * 60 * 60 * 24 * 5).toISOString(),
-    },
-    content: {
-      clipId: "clip-1",
-      format: "plain_text",
-      rawContent: `Discounted cash flow valuation reduces reliance on market sentiment by anchoring value to expected free cash flows and the cost of capital.
+const DEFAULT_CLIPS: Clip[] = [];
 
-Practitioners generally classify methods into:
-1. Income approach (DCF, capitalized earnings)
-2. Market approach (trading and transaction multiples)
-3. Asset approach (adjusted net asset value)
-
-Quality checks generally follow three tests: Assumption Support, Comparable Relevance, and Sensitivity Coverage.`,
-      wordCount: 78,
-      extractedAt: new Date(Date.now() - 1000 * 60 * 60 * 24 * 5).toISOString(),
-    },
-    tags: ["DCF", "Valuasi", "Survey"],
-    folderId: "fld-ai",
-    capturedAt: new Date(Date.now() - 1000 * 60 * 60 * 24 * 5).toISOString(),
-    status: "unprocessed",
-    note: "Penting untuk referensi penulisan artikel Knowledge Base.",
-  },
-  {
-    id: "clip-2",
-    type: "selection",
-    sourcePage: {
-      url: "https://ojk.go.id/id/regulasi/pedoman-keamanan-data",
-      title: "Pedoman Keamanan Siber dan Perlindungan Data Nasabah",
-      domain: "ojk.go.id",
-      accessedAt: new Date(Date.now() - 1000 * 60 * 60 * 24 * 16).toISOString(), // > 14 hari
-    },
-    content: {
-      clipId: "clip-2",
-      format: "plain_text",
-      rawContent: `Lembaga jasa keuangan yang memanfaatkan komputasi awan wajib memastikan pemisahan kunci enkripsi data nasabah serta melakukan pengujian penetrasi independen minimal sekali setahun.`,
-      wordCount: 23,
-      extractedAt: new Date(Date.now() - 1000 * 60 * 60 * 24 * 16).toISOString(),
-    },
-    tags: ["OJK", "Compliance", "Enkripsi"],
-    folderId: "fld-legal",
-    capturedAt: new Date(Date.now() - 1000 * 60 * 60 * 24 * 16).toISOString(),
-    status: "unprocessed",
-    note: "Kutipan wajib untuk klausul kontrak vendor perbankan.",
-  },
-];
-
-const DEFAULT_HIGHLIGHTS: ClipHighlight[] = [
-  {
-    id: "hl-1",
-    clipId: "clip-1",
-    text: "Quality checks generally follow three tests: Assumption Support, Comparable Relevance, and Sensitivity Coverage.",
-    color: "yellow",
-    note: "Gunakan tiga uji ini sebagai checklist review valuasi",
-    createdAt: new Date(Date.now() - 1000 * 60 * 60 * 24 * 4).toISOString(),
-  },
-];
+const DEFAULT_HIGHLIGHTS: ClipHighlight[] = [];
 
 const DEFAULT_PROMOTION_RECORDS: PromotionRecord[] = [];
 
@@ -100,8 +40,8 @@ function loadData(): WebClipperData {
     return {
       ...INITIAL_DATA,
       ...parsed,
-      clips: Array.isArray(parsed.clips) ? parsed.clips : INITIAL_DATA.clips,
-      highlights: Array.isArray(parsed.highlights) ? parsed.highlights : INITIAL_DATA.highlights,
+      clips: filterExactSeedRecords(Array.isArray(parsed.clips) ? parsed.clips : [], LEGACY_WEB_CLIPPER_SEED_FINGERPRINTS.clips, DYNAMIC_RUNTIME_TIMESTAMP_FIELDS),
+      highlights: filterExactSeedRecords(Array.isArray(parsed.highlights) ? parsed.highlights : [], LEGACY_WEB_CLIPPER_SEED_FINGERPRINTS.highlights, DYNAMIC_RUNTIME_TIMESTAMP_FIELDS),
       folders: Array.isArray(parsed.folders) ? parsed.folders : INITIAL_DATA.folders,
       promotionRecords: Array.isArray(parsed.promotionRecords) ? parsed.promotionRecords : INITIAL_DATA.promotionRecords,
     };

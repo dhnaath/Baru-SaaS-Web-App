@@ -1198,7 +1198,7 @@ export function BusinessOperationsCustomersPage({
           </div>
 
           {/* Applications Grid: Unified sorted with pinned cards at the 1st position */}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4.5 sm:gap-5">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4.5 sm:gap-5">
             {displayCards.map((c) => c.element)}
             {activeCategory === "all" && (
               <MovedCardsGridItems pageId={pageId} searchQuery={searchQuery} />

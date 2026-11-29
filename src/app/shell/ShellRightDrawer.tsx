@@ -94,9 +94,30 @@ export function ShellRightDrawer({
   blurConfig,
 }: ShellRightDrawerProps) {
   const [expandedSection, setExpandedSection] = useState<"profile" | "general" | "billing" | null>(null);
-  const [firstName, setFirstName] = useState("John");
-  const [lastName, setLastName] = useState("Doe");
-  const [email, setEmail] = useState("john.doe@example.com");
+  const [firstName, setFirstName] = useState(() => {
+    try {
+      const parsed = JSON.parse(localStorage.getItem("aio_user_profile_v1") || "{}");
+      return typeof parsed?.firstName === "string" ? parsed.firstName : "";
+    } catch {
+      return "";
+    }
+  });
+  const [lastName, setLastName] = useState(() => {
+    try {
+      const parsed = JSON.parse(localStorage.getItem("aio_user_profile_v1") || "{}");
+      return typeof parsed?.lastName === "string" ? parsed.lastName : "";
+    } catch {
+      return "";
+    }
+  });
+  const [email, setEmail] = useState(() => {
+    try {
+      const parsed = JSON.parse(localStorage.getItem("aio_user_profile_v1") || "{}");
+      return typeof parsed?.email === "string" ? parsed.email : "";
+    } catch {
+      return "";
+    }
+  });
   const [profileSaved, setProfileSaved] = useState(false);
   const [desktopNotifications, setDesktopNotifications] = useState(true);
   const [emailSummaries, setEmailSummaries] = useState(false);
@@ -107,6 +128,14 @@ export function ShellRightDrawer({
 
   const handleSaveProfile = (e: React.FormEvent) => {
     e.preventDefault();
+    try {
+      localStorage.setItem(
+        "aio_user_profile_v1",
+        JSON.stringify({ firstName, lastName, email }),
+      );
+    } catch {
+      // ignore storage quota errors
+    }
     setProfileSaved(true);
     setTimeout(() => setProfileSaved(false), 2000);
   };

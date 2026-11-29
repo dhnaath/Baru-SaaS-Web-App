@@ -1,6 +1,8 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { createWorkspaceStorage } from "../../core/persistStorage";
+import { filterExactSeedRecords } from "../../core/legacySeed";
+import { LEGACY_BOOKMARK_SEED_FINGERPRINTS } from "./legacySeedFingerprints";
 import { Bookmark, Folder, Tag, LinkCheck, Collection, BookmarkStatus } from "./types";
 
 interface BookmarkStore {
@@ -60,136 +62,11 @@ const INITIAL_TAGS: Tag[] = [
   { id: "t-8", name: "performance", color: "#f59e0b" },
 ];
 
-const INITIAL_BOOKMARKS: Bookmark[] = [
-  {
-    id: "bm-1",
-    url: "https://react.dev/reference/react/hooks",
-    title: "React Official Documentation: Complete Hook Reference",
-    description: "Deep dive ke useMemo, useCallback, dan aturan Hooks terkini v19.",
-    faviconUrl: "https://react.dev/favicon.ico",
-    folderId: "f-sub-11",
-    tags: ["react", "typescript", "architecture"],
-    status: "active",
-    addedAt: "2026-09-10T10:15:00Z",
-    lastCheckedAt: "2026-09-24T06:00:00Z",
-  },
-  {
-    id: "bm-2",
-    url: "https://tailwindcss.com/docs/v4-beta",
-    title: "Tailwind CSS v4 Oxide Engine & CSS First Directives",
-    description: "Dokumentasi migrasi Tailwind v4 dengan @import syntax dan lightningcss.",
-    faviconUrl: "https://tailwindcss.com/favicon.ico",
-    folderId: "f-sub-11",
-    tags: ["tailwind", "performance"],
-    status: "active",
-    addedAt: "2026-09-12T14:30:00Z",
-    lastCheckedAt: "2026-09-24T06:00:00Z",
-  },
-  {
-    id: "bm-3",
-    url: "https://example.org/valuation-handbook",
-    title: "Valuation Handbook: Methods and Case Studies",
-    description: "Buku rujukan metode valuasi DCF, multiple, dan studi kasus transaksi.",
-    faviconUrl: "https://example.org/favicon.ico",
-    folderId: "f-sub-21",
-    tags: ["valuasi", "research"],
-    status: "unread",
-    addedAt: "2026-09-15T09:00:00Z",
-    lastCheckedAt: "2026-09-23T12:00:00Z",
-  },
-  {
-    id: "bm-4",
-    url: "https://example.org/sensitivity-analysis",
-    title: "Panduan Analisis Sensitivitas dan Skenario Valuasi",
-    description: "Panduan praktis membangun tabel sensitivitas WACC dan pertumbuhan terminal.",
-    faviconUrl: "https://example.org/favicon.ico",
-    folderId: "f-sub-22",
-    tags: ["valuasi", "architecture"],
-    status: "active",
-    addedAt: "2026-09-18T16:40:00Z",
-    lastCheckedAt: "2026-09-24T05:30:00Z",
-  },
-  {
-    id: "bm-5",
-    url: "https://legacy-docs.oldinternal.net/oauth-v1-spec.html",
-    title: "Legacy Internal API Auth Specifications (Deprecated 2024)",
-    description: "Dokumen rujukan otentikasi server lama yang server aslinya sudah ditutup.",
-    faviconUrl: "",
-    folderId: "f-sub-12",
-    tags: ["security"],
-    status: "broken",
-    addedAt: "2026-08-01T11:00:00Z",
-    lastCheckedAt: "2026-09-23T08:00:00Z",
-  },
-  {
-    id: "bm-6",
-    url: "https://principles.design/examples/govuk-design-principles",
-    title: "GOV.UK Design System: Accessibility and Clarity Principles",
-    description: "Prinsip desain layanan publik berfokus pada kesederhanaan dan inklusivitas.",
-    faviconUrl: "https://principles.design/favicon.ico",
-    folderId: "f-root-3",
-    tags: ["research"],
-    status: "unread",
-    addedAt: "2026-09-20T11:20:00Z",
-    lastCheckedAt: "2026-09-24T06:00:00Z",
-  },
-  {
-    id: "bm-7",
-    url: "https://web.dev/articles/vitals-measurement-best-practices",
-    title: "Web.dev: Next Generation Core Web Vitals Optimization",
-    description: "Panduan teknis INP (Interaction to Next Paint) dan LCP micro-optimizations.",
-    faviconUrl: "https://web.dev/favicon.ico",
-    folderId: "f-root-4",
-    tags: ["performance", "react"],
-    status: "unread",
-    addedAt: "2026-09-21T08:10:00Z",
-    lastCheckedAt: "2026-09-24T04:15:00Z",
-  },
-  {
-    id: "bm-8",
-    url: "https://broken-archive-blog.example.org/articles/lost-in-time-2021",
-    title: "Deep Dive into Browser Process Memory Leaks (404 Not Found)",
-    description: "Artikel lama tentang profiling Chromium v8 engine - link mati.",
-    faviconUrl: "",
-    folderId: "f-root-4",
-    tags: ["performance"],
-    status: "broken",
-    addedAt: "2026-07-15T10:00:00Z",
-    lastCheckedAt: "2026-09-24T02:00:00Z",
-  },
-];
+const INITIAL_BOOKMARKS: Bookmark[] = [];
 
-const INITIAL_LINK_CHECKS: LinkCheck[] = [
-  { id: "lc-1", bookmarkId: "bm-1", checkedAt: "2026-09-24T06:00:00Z", httpStatus: 200, isReachable: true, responseTimeMs: 142 },
-  { id: "lc-2", bookmarkId: "bm-2", checkedAt: "2026-09-24T06:00:00Z", httpStatus: 200, isReachable: true, responseTimeMs: 180 },
-  { id: "lc-3", bookmarkId: "bm-3", checkedAt: "2026-09-23T12:00:00Z", httpStatus: 200, isReachable: true, responseTimeMs: 290 },
-  { id: "lc-4", bookmarkId: "bm-4", checkedAt: "2026-09-24T05:30:00Z", httpStatus: 200, isReachable: true, responseTimeMs: 110 },
-  { id: "lc-5", bookmarkId: "bm-5", checkedAt: "2026-09-23T08:00:00Z", httpStatus: 404, isReachable: false, responseTimeMs: 450 },
-  { id: "lc-6", bookmarkId: "bm-6", checkedAt: "2026-09-24T06:00:00Z", httpStatus: 200, isReachable: true, responseTimeMs: 165 },
-  { id: "lc-7", bookmarkId: "bm-7", checkedAt: "2026-09-24T04:15:00Z", httpStatus: 200, isReachable: true, responseTimeMs: 195 },
-  { id: "lc-8", bookmarkId: "bm-8", checkedAt: "2026-09-24T02:00:00Z", httpStatus: 502, isReachable: false, responseTimeMs: 500 },
-];
+const INITIAL_LINK_CHECKS: LinkCheck[] = [];
 
-const INITIAL_COLLECTIONS: Collection[] = [
-  {
-    id: "col-1",
-    name: "Frontend Onboarding 2026",
-    description: "Kumpulan tautan wajib untuk developer baru menguasai React, Tailwind v4, dan Performance Vitals.",
-    bookmarkIds: ["bm-1", "bm-2", "bm-7"],
-    isPublic: true,
-    ownerId: "user-lead-eng",
-    createdAt: "2026-09-15T12:00:00Z",
-  },
-  {
-    id: "col-2",
-    name: "Referensi Valuasi Bisnis",
-    description: "Rujukan dasar metode valuasi DCF, multiple, dan analisis sensitivitas.",
-    bookmarkIds: ["bm-3", "bm-4"],
-    isPublic: true,
-    ownerId: "user-valuation-analyst",
-    createdAt: "2026-09-19T08:30:00Z",
-  },
-];
+const INITIAL_COLLECTIONS: Collection[] = [];
 
 export const useBookmarkStore = create<BookmarkStore>()(
   persist(
@@ -357,6 +234,16 @@ export const useBookmarkStore = create<BookmarkStore>()(
     {
       name: "ecosystem-bookmark-manager-storage",
       storage: createWorkspaceStorage(),
+      version: 1,
+      migrate: (persistedState: unknown) => {
+        const state = (persistedState || {}) as Partial<BookmarkStore>;
+        return {
+          ...state,
+          bookmarks: filterExactSeedRecords(Array.isArray(state.bookmarks) ? state.bookmarks : [], LEGACY_BOOKMARK_SEED_FINGERPRINTS.bookmarks),
+          linkChecks: filterExactSeedRecords(Array.isArray(state.linkChecks) ? state.linkChecks : [], LEGACY_BOOKMARK_SEED_FINGERPRINTS.linkChecks),
+          collections: filterExactSeedRecords(Array.isArray(state.collections) ? state.collections : [], LEGACY_BOOKMARK_SEED_FINGERPRINTS.collections),
+        } as BookmarkStore;
+      },
     }
   )
 );

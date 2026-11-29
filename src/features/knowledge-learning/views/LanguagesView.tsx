@@ -1,4 +1,6 @@
 import React, { useState, useEffect, useMemo } from "react";
+import { loadSanitizedLocalCollection } from "@/core/legacySeed";
+import { LEGACY_KNOWLEDGE_LEARNING_SEED_FINGERPRINTS } from "../legacySeedFingerprints";
 import {
   Globe,
   Plus,
@@ -48,168 +50,10 @@ export interface LanguageProfile {
   words: VocabItem[];
 }
 
-const DEFAULT_LANGUAGES: LanguageProfile[] = [
-  {
-    id: "lang_en",
-    name: "Business English",
-    code: "en",
-    flag: "🇬🇧",
-    targetLevel: "C1 Advanced Professional",
-    hoursLogged: 145,
-    targetHours: 200,
-    skills: {
-      listening: 85,
-      speaking: 70,
-      reading: 90,
-      writing: 75,
-    },
-    words: [
-      {
-        id: "w1",
-        word: "Leverage",
-        reading: "/ˈliːvərɪdʒ/",
-        meaning: "To use something to maximum advantage",
-        category: "Business Strategy",
-        exampleSentence: "We can leverage our existing client relationships to expand into the enterprise tier.",
-        exampleTranslation: "Kita dapat memanfaatkan relasi klien yang ada untuk berekspansi ke segmen enterprise.",
-        status: "mastered",
-        timesReviewed: 8,
-      },
-      {
-        id: "w2",
-        word: "Mitigate",
-        reading: "/ˈmɪtɪɡeɪt/",
-        meaning: "Make less severe, serious, or painful",
-        category: "Risk Management",
-        exampleSentence: "The contingency clause is designed to mitigate currency exchange risks.",
-        exampleTranslation: "Klausa kontinjensi dirancang untuk memitigasi risiko fluktuasi nilai tukar.",
-        status: "reviewing",
-        timesReviewed: 4,
-      },
-      {
-        id: "w3",
-        word: "Synergy",
-        reading: "/ˈsɪnədʒi/",
-        meaning: "Interaction of elements producing a combined effect greater than the sum",
-        category: "M&A",
-        exampleSentence: "The post-merger integration unlocked significant operational synergies.",
-        exampleTranslation: "Integrasi pasca-merger membuka sinergi operasional yang signifikan.",
-        status: "mastered",
-        timesReviewed: 12,
-      },
-      {
-        id: "w4",
-        word: "Pragmatic",
-        reading: "/præɡˈmætɪk/",
-        meaning: "Dealing with things sensibly and realistically based on practical considerations",
-        category: "General",
-        exampleSentence: "Let's adopt a pragmatic roadmap rather than theoretical milestones.",
-        exampleTranslation: "Mari kita terapkan roadmap pragmatis daripada target-target teoritis.",
-        status: "new",
-        timesReviewed: 1,
-      },
-    ],
-  },
-  {
-    id: "lang_ja",
-    name: "Japanese (日本語)",
-    code: "ja",
-    flag: "🇯🇵",
-    targetLevel: "JLPT N2 (Upper Intermediate)",
-    hoursLogged: 92,
-    targetHours: 300,
-    skills: {
-      listening: 60,
-      speaking: 45,
-      reading: 75,
-      writing: 40,
-    },
-    words: [
-      {
-        id: "wj1",
-        word: "改善",
-        reading: "かいぜん (Kaizen)",
-        meaning: "Continuous incremental improvement",
-        category: "Operations",
-        exampleSentence: "製造プロセスの改善を進めています。",
-        exampleTranslation: "Kami sedang menjalankan continuous improvement pada proses manufaktur.",
-        status: "mastered",
-        timesReviewed: 15,
-      },
-      {
-        id: "wj2",
-        word: "稟議",
-        reading: "りんぎ (Ringi)",
-        meaning: "Consensus-based proposal circulation for approval",
-        category: "Business Culture",
-        exampleSentence: "新しいツールの導入には稟議書を提出する必要があります。",
-        exampleTranslation: "Untuk implementasi tools baru, perlu pengajuan dokumen ringi.",
-        status: "reviewing",
-        timesReviewed: 5,
-      },
-      {
-        id: "wj3",
-        word: "優先順位",
-        reading: "ゆうせんじゅんい (Yuusen jun'i)",
-        meaning: "Order of priority / Priority ranking",
-        category: "Management",
-        exampleSentence: "タスクの優先順位を明確にしましょう。",
-        exampleTranslation: "Mari perjelas urutan prioritas setiap tugas.",
-        status: "new",
-        timesReviewed: 2,
-      },
-    ],
-  },
-  {
-    id: "lang_de",
-    name: "German (Deutsch)",
-    code: "de",
-    flag: "🇩🇪",
-    targetLevel: "Goethe-Zertifikat B1",
-    hoursLogged: 35,
-    targetHours: 150,
-    skills: {
-      listening: 40,
-      speaking: 30,
-      reading: 50,
-      writing: 35,
-    },
-    words: [
-      {
-        id: "wd1",
-        word: "Feierabend",
-        reading: "/ˈfaɪ̯ɐˌʔaːbn̩t/",
-        meaning: "The end of the working day, evening leisure time",
-        category: "Culture",
-        exampleSentence: "Schönen Feierabend allerseits!",
-        exampleTranslation: "Selamat menikmati waktu luang setelah kerja semuanya!",
-        status: "mastered",
-        timesReviewed: 6,
-      },
-      {
-        id: "wd2",
-        word: "Verhandlungsbasis",
-        reading: "/fɛɐ̯ˈhandlʊŋsˌbaːzɪs/",
-        meaning: "Basis for negotiation (VB)",
-        category: "Business",
-        exampleSentence: "Der genannte Preis versteht sich als Verhandlungsbasis.",
-        exampleTranslation: "Harga yang tertera merupakan dasar untuk negosiasi.",
-        status: "reviewing",
-        timesReviewed: 3,
-      },
-    ],
-  },
-];
+const DEFAULT_LANGUAGES: LanguageProfile[] = [];
 
 export function LanguagesView() {
-  const [languages, setLanguages] = useState<LanguageProfile[]>(() => {
-    try {
-      const saved = localStorage.getItem("client_os_languages_data");
-      return saved ? JSON.parse(saved) : DEFAULT_LANGUAGES;
-    } catch {
-      return DEFAULT_LANGUAGES;
-    }
-  });
+  const [languages, setLanguages] = useState<LanguageProfile[]>(() => loadSanitizedLocalCollection<LanguageProfile>("client_os_languages_data", LEGACY_KNOWLEDGE_LEARNING_SEED_FINGERPRINTS.languages));
 
   const [selectedLangId, setSelectedLangId] = useState<string>(() => {
     return languages[0]?.id || "lang_en";
