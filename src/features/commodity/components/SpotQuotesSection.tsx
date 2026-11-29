@@ -52,21 +52,8 @@ export function SpotQuotesSection({ activeNavigatorTab }: SpotQuotesSectionProps
   }, [currentStockIndexData, stockSearchQuery]);
 
   useEffect(() => {
-    const fetchLiveQuotes = () => {
-      setQuoteCommodities(
-        MOCK_COMMODITIES.map((c) => {
-          const noise = 1 + (Math.random() * 0.01 - 0.005);
-          return {
-            ...c,
-            currentPrice: c.currentPrice * noise,
-          };
-        }),
-      );
-    };
-
-    fetchLiveQuotes();
-    const interval = setInterval(fetchLiveQuotes, 60000);
-    return () => clearInterval(interval);
+    // Memuat daftar referensi instrumen tanpa simulasi harga acak.
+    setQuoteCommodities(MOCK_COMMODITIES);
   }, []);
 
   const formatQuoteCurrency = (val: number, isIndex: boolean = false, curr: 'IDR' | 'USD' = 'IDR') => {
@@ -85,61 +72,38 @@ export function SpotQuotesSection({ activeNavigatorTab }: SpotQuotesSectionProps
   };
 
   const getCommodityChange = (item: Commodity, range: '1D' | '1W' | '1M' | '1Y') => {
+    const labelMap = { '1D': '1 Hari', '1W': '1 Minggu', '1M': '1 Bulan', '1Y': '1 Tahun' } as const;
+    if (item.currentPrice <= 0) {
+      return { percent: null as number | null, label: labelMap[range] };
+    }
     if (range === '1D') {
       return {
         percent: item.changePercent24h,
-        label: '1 Hari',
+        label: labelMap[range],
       };
     }
-    if (range === '1W') {
-      const history = item.history;
-      if (history && history.length >= 8) {
-        const pastPrice = history[history.length - 8].price;
-        const pct = pastPrice ? ((item.currentPrice - pastPrice) / pastPrice) * 100 : item.changePercent24h * 2.8;
-        return {
-          percent: pct,
-          label: '1 Minggu',
-        };
-      }
-      return {
-        percent: item.changePercent24h * 2.8,
-        label: '1 Minggu',
-      };
-    }
-    if (range === '1M') {
-      const history = item.history;
-      if (history && history.length > 0) {
-        const pastPrice = history[0].price;
-        const pct = pastPrice ? ((item.currentPrice - pastPrice) / pastPrice) * 100 : item.changePercent24h * 4.6;
-        return {
-          percent: pct,
-          label: '1 Bulan',
-        };
-      }
-      return {
-        percent: item.changePercent24h * 4.6,
-        label: '1 Bulan',
-      };
-    }
-    // 1Y (1 Tahun)
     const history = item.history;
-    if (history && history.length > 0) {
-      const pastPrice = history[0].price * 0.85;
-      const pct = pastPrice ? ((item.currentPrice - pastPrice) / pastPrice) * 100 : item.changePercent24h * 12.5;
+    if (range === '1W' && history && history.length >= 8) {
+      const pastPrice = history[history.length - 8].price;
       return {
-        percent: pct,
-        label: '1 Tahun',
+        percent: pastPrice ? ((item.currentPrice - pastPrice) / pastPrice) * 100 : null,
+        label: labelMap[range],
       };
     }
-    return {
-      percent: item.changePercent24h * 12.5,
-      label: '1 Tahun',
-    };
+    if ((range === '1M' || range === '1Y') && history && history.length > 0) {
+      const pastPrice = history[0].price;
+      return {
+        percent: pastPrice ? ((item.currentPrice - pastPrice) / pastPrice) * 100 : null,
+        label: labelMap[range],
+      };
+    }
+    return { percent: null as number | null, label: labelMap[range] };
   };
 
   const renderCommodityQuoteCard = (item: Commodity) => {
+    const hasLiveQuote = item.currentPrice > 0;
     const changeInfo = getCommodityChange(item, selectedTimeRange);
-    const isUp = changeInfo.percent >= 0;
+    const isUp = (changeInfo.percent ?? 0) >= 0;
     const TROY_OUNCE_TO_GRAM = 31.1034768;
 
     let displayPrice = item.currentPrice;
@@ -177,30 +141,51 @@ export function SpotQuotesSection({ activeNavigatorTab }: SpotQuotesSectionProps
               {displaySymbol} {displayWeightInfo}
             </span>
           </div>
-          <div
-            className={cn(
-              'p-1.5 rounded-lg shrink-0',
-              isUp ? 'bg-primary/10 text-primary' : 'bg-rose-50 text-rose-600 dark:bg-rose-950/40 dark:text-rose-400',
-            )}
-          >
-            {isUp ? <ArrowUpRight size={16} /> : <ArrowDownRight size={16} />}
-          </div>
+          {hasLiveQuote ? (
+            <div
+              className={cn(
+                'p-1.5 rounded-lg shrink-0',
+                isUp ? 'bg-primary/10 text-primary' : 'bg-rose-50 text-rose-600 dark:bg-rose-950/40 dark:text-rose-400',
+              )}
+            >
+              {isUp ? <ArrowUpRight size={16} /> : <ArrowDownRight size={16} />}
+            </div>
+          ) : (
+            <span className="px-2 py-0.5 rounded-md bg-muted text-[10px] font-semibold text-muted-foreground shrink-0">
+              Referensi
+            </span>
+          )}
         </div>
 
         <div className="my-2.5">
-          <div className="text-base sm:text-lg font-bold text-foreground">
-            {formatQuoteCurrency(displayPrice, item.isIndex, item.isIndex ? 'USD' : quoteCurrency)}
-          </div>
-          <div
-            className={cn(
-              'text-[11px] font-semibold flex items-center mt-0.5',
-              isUp ? 'text-primary' : 'text-rose-600 dark:text-rose-400',
-            )}
-          >
-            {isUp ? '+' : ''}
-            {changeInfo.percent.toFixed(2)}%
-            <span className="text-muted-foreground ml-1.5 font-medium">{changeInfo.label}</span>
-          </div>
+          {hasLiveQuote ? (
+            <>
+              <div className="text-base sm:text-lg font-bold text-foreground">
+                {formatQuoteCurrency(displayPrice, item.isIndex, item.isIndex ? 'USD' : quoteCurrency)}
+              </div>
+              {changeInfo.percent !== null && (
+                <div
+                  className={cn(
+                    'text-[11px] font-semibold flex items-center mt-0.5',
+                    isUp ? 'text-primary' : 'text-rose-600 dark:text-rose-400',
+                  )}
+                >
+                  {isUp ? '+' : ''}
+                  {changeInfo.percent.toFixed(2)}%
+                  <span className="text-muted-foreground ml-1.5 font-medium">{changeInfo.label}</span>
+                </div>
+              )}
+            </>
+          ) : (
+            <div className="space-y-0.5">
+              <div className="text-sm font-semibold text-muted-foreground">
+                Data spot belum terhubung
+              </div>
+              <p className="text-[11px] text-muted-foreground/80">
+                Cek harga resmi melalui tautan portal di bawah.
+              </p>
+            </div>
+          )}
         </div>
 
         {/* Direct Link Action Footer */}

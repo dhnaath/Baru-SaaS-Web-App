@@ -1,6 +1,8 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { createWorkspaceStorage } from "../../core/persistStorage";
+import { filterExactSeedRecords, filterExactSeedRecordsByKey } from "../../core/legacySeed";
+import { LEGACY_SEARCH_SEED_FINGERPRINTS } from "./legacySeedFingerprints";
 import {
   SearchIndexItem,
   SearchResult,
@@ -17,111 +19,16 @@ interface SearchStore {
 
   // Actions
   search: (query: string, filters?: SearchFilter) => { results: SearchResult[]; latencyMs: number };
+  recordRecentQuery: (query: string) => void;
   saveSearch: (name: string, queryText: string, filters: SearchFilter) => void;
   deleteSavedSearch: (id: string) => void;
   reindexAll: () => void;
   addSynonym: (term: string, synonyms: string[]) => void;
 }
 
-const INITIAL_INDEX: SearchIndexItem[] = [
-  {
-    id: "idx-01",
-    entityType: "deliverable",
-    entityId: "deliv-01",
-    sourceApp: "deliverable_manager",
-    title: "Client Portal Security & RBAC Architecture Specification",
-    content: "Full technical specification, threat modeling, and definition of done for RBAC role matrices with ISO 27001 Access Control guidelines.",
-    tags: ["security", "rbac", "iso27001", "architecture"],
-    metadata: { status: "in_review", owner: "Andi Pratama" },
-    searchableText: "client portal security rbac architecture specification threat modeling definition of done iso 27001 access control guidelines andi pratama",
-    indexedAt: "2026-09-24T08:00:00Z",
-    scoreBoost: 1.2,
-  },
-  {
-    id: "idx-02",
-    entityType: "deliverable",
-    entityId: "deliv-02",
-    sourceApp: "deliverable_manager",
-    title: "Brand Asset Kit & Marketing Design System",
-    content: "Complete vector logos, color codes, typography scales, and social templates with WCAG AA compliance.",
-    tags: ["design", "branding", "marketing", "wcag"],
-    metadata: { status: "approved", owner: "Siti Rahma" },
-    searchableText: "brand asset kit marketing design system vector logos color codes typography wcag aa compliance siti rahma",
-    indexedAt: "2026-09-24T08:00:00Z",
-    scoreBoost: 1.0,
-  },
-  {
-    id: "idx-03",
-    entityType: "meeting",
-    entityId: "mtg-01",
-    sourceApp: "meeting_manager",
-    title: "Sprint 42 Retrospective & Q4 Planning",
-    content: "Agreed to adopt strict Definition of Done verification for deliverables and migrate legacy cron jobs to unified workflow pipelines.",
-    tags: ["meeting", "retrospective", "sprint", "dod"],
-    metadata: { date: "2026-09-22", series: "Bi-Weekly Sprint Retros" },
-    searchableText: "sprint 42 retrospective q4 planning definition of done verification migrate legacy cron jobs workflow pipelines",
-    indexedAt: "2026-09-23T11:00:00Z",
-    scoreBoost: 1.1,
-  },
-  {
-    id: "idx-04",
-    entityType: "workflow",
-    entityId: "wf-def-review",
-    sourceApp: "workflow_manager",
-    title: "2-Stage Deliverable Review & Legal Sign-off Pipeline",
-    content: "Formal blueprint enforcing peer review, minimum approval count, and authorized legal officer digital sign-off before completion.",
-    tags: ["workflow", "approval", "compliance", "legal"],
-    metadata: { version: 1, stages: 4 },
-    searchableText: "2-stage deliverable review legal sign-off pipeline blueprint peer review approval count legal officer",
-    indexedAt: "2026-09-22T09:00:00Z",
-  },
-  {
-    id: "idx-05",
-    entityType: "form",
-    entityId: "form-bug-report",
-    sourceApp: "forms",
-    title: "Bug & Incident Report Form",
-    content: "Structured data collector dispatching bugs directly to Task Manager triage queue with reproduction steps and screenshot attachments.",
-    tags: ["forms", "bug", "triage", "actionmapping"],
-    metadata: { status: "published", responses: 2 },
-    searchableText: "bug incident report form structured data collector task manager triage queue reproduction steps actionmapping",
-    indexedAt: "2026-09-21T14:00:00Z",
-  },
-  {
-    id: "idx-06",
-    entityType: "article",
-    entityId: "kb-01",
-    sourceApp: "wiki",
-    title: "Ecosystem Architecture Guide: 90 Standalone Apps",
-    content: "Overview of domain isolation, SyncEvent choreography, read-only analytics, and universal discovery across all 90 standalone tools.",
-    tags: ["wiki", "architecture", "ecosystem", "guide"],
-    metadata: { author: "System Architect" },
-    searchableText: "ecosystem architecture guide 90 standalone apps domain isolation syncevent choreography read-only analytics universal discovery",
-    indexedAt: "2026-09-20T10:00:00Z",
-    scoreBoost: 1.3,
-  },
-];
+const INITIAL_INDEX: SearchIndexItem[] = [];
 
-const INITIAL_SAVED_SEARCHES: SavedSearch[] = [
-  {
-    id: "sav-1",
-    userId: "u-self",
-    name: "DoD & Compliance Requirements",
-    queryText: "DoD compliance",
-    filters: {},
-    notifyOnNewResults: true,
-    createdAt: "2026-09-21",
-  },
-  {
-    id: "sav-2",
-    userId: "u-self",
-    name: "Security & RBAC Specifications",
-    queryText: "security rbac",
-    filters: { sourceApps: ["deliverable_manager"] },
-    notifyOnNewResults: false,
-    createdAt: "2026-09-22",
-  },
-];
+const INITIAL_SAVED_SEARCHES: SavedSearch[] = [];
 
 const INITIAL_SYNONYMS: SearchSynonym[] = [
   { id: "syn-1", term: "dod", synonyms: ["definition of done", "acceptance criteria", "requirements"] },
@@ -135,7 +42,7 @@ export const useSearchStore = create<SearchStore>()(
       index: INITIAL_INDEX,
       savedSearches: INITIAL_SAVED_SEARCHES,
       synonyms: INITIAL_SYNONYMS,
-      recentQueries: ["DoD compliance", "security rbac", "sprint retrospective", "workflow pipeline"],
+      recentQueries: [],
 
       search: (query, filters) => {
         const start = performance.now();
@@ -223,18 +130,22 @@ export const useSearchStore = create<SearchStore>()(
 
         results.sort((a, b) => b.relevanceScore - a.relevanceScore);
 
-        // Record recent query
-        if (cleanQ) {
-          set((s) => ({
-            recentQueries: [cleanQ, ...s.recentQueries.filter((q) => q !== cleanQ)].slice(0, 10),
-          }));
-        }
-
         const end = performance.now();
         return {
           results,
           latencyMs: Math.round((end - start) * 10) / 10,
         };
+      },
+
+      recordRecentQuery: (query) => {
+        const cleanQ = query.trim().toLowerCase();
+        if (!cleanQ) return;
+        set((s) => {
+          if (s.recentQueries[0] === cleanQ) return s;
+          return {
+            recentQueries: [cleanQ, ...s.recentQueries.filter((q) => q !== cleanQ)].slice(0, 10),
+          };
+        });
       },
 
       saveSearch: (name, queryText, filters) => {
@@ -275,6 +186,16 @@ export const useSearchStore = create<SearchStore>()(
     {
       name: "ecosystem-search-manager-storage",
       storage: createWorkspaceStorage(),
+      version: 1,
+      migrate: (persistedState: unknown) => {
+        const state = (persistedState || {}) as Partial<SearchStore>;
+        return {
+          ...state,
+          index: filterExactSeedRecords(Array.isArray(state.index) ? state.index : [], LEGACY_SEARCH_SEED_FINGERPRINTS.index),
+          savedSearches: filterExactSeedRecords(Array.isArray(state.savedSearches) ? state.savedSearches : [], LEGACY_SEARCH_SEED_FINGERPRINTS.savedSearches),
+          recentQueries: filterExactSeedRecordsByKey(Array.isArray(state.recentQueries) ? state.recentQueries : [], (q) => q, LEGACY_SEARCH_SEED_FINGERPRINTS.recentQueries),
+        } as SearchStore;
+      },
     }
   )
 );

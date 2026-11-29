@@ -1,4 +1,6 @@
 import React, { useState, useEffect, useMemo } from "react";
+import { loadSanitizedLocalCollection } from "@/core/legacySeed";
+import { LEGACY_PERSONAL_VIEWS_SEED_FINGERPRINTS } from "./legacyViewsSeedFingerprints";
 import {
   BookOpen,
   Plus,
@@ -60,84 +62,12 @@ const REFLECTION_PROMPTS = [
   "Kekhawatiran apa yang sebaiknya Anda lepaskan agar pikiran tenang malam ini?",
 ];
 
-const INITIAL_JOURNAL: JournalEntry[] = [
-  {
-    id: "journal-1",
-    date: "2026-03-05",
-    title: "Presentasi Final Restrukturisasi & Kejelasan Arah",
-    mood: "Fokus & Produktif",
-    energyLevel: 5,
-    content:
-      "Sesi paparan roadmap restrukturisasi organisasi bersama jajaran direksi berjalan sangat konstruktif. Kejelasan pembagian tanggung jawab divisi operasional disambut positif karena menyelesaikan friksi komunikasi yang telah berlangsung berbulan-bulan.",
-    gratitude: [
-      "Tim analis yang menyiapkan visual data tepat waktu sebelum pukul 08:00",
-      "Klien yang terbuka dan kooperatif menerima kritik konstruktif",
-      "Kondisi fisik tetap prima sepanjang 4 jam lokakarya intensif",
-    ],
-    wins: "Seluruh 5 pilar transformasi disetujui tanpa penolakan mendasar dari komisaris.",
-    lessons:
-      "Menyajikan ringkasan 1 halaman di awal jauh lebih efektif dibanding langsung masuk ke detail teknis spreadsheet.",
-    tags: ["Presentasi", "Leadership", "Klien"],
-    isPinned: true,
-    createdAt: "2026-03-05T18:30:00.000Z",
-    updatedAt: "2026-03-05T18:30:00.000Z",
-  },
-  {
-    id: "journal-2",
-    date: "2026-03-04",
-    title: "Audit Lapangan Distribusi & Diskusi Kritis",
-    mood: "Tenang & Reflektif",
-    energyLevel: 4,
-    content:
-      "Menghabiskan paruh pertama hari meninjau operasional pusat distribusi di Cikarang. Menemukan beberapa titik penumpukan barang yang sebenarnya bersumber dari SOP input sistem yang tidak sinkron, bukan kapasitas gudang.",
-    gratitude: [
-      "Kepala gudang yang jujur menceritakan kendala nyata di lapangan",
-      "Perjalanan tol lancar tanpa hambatan cuaca buruk",
-      "Secangkir kopi hangat saat rehat siang yang menenangkan",
-    ],
-    wins: "Mengidentifikasi akar masalah bottleneck yang selama ini disangka kekurangan armada.",
-    lessons:
-      "Data di layar seringkali menyembunyikan realitas lapangan; tidak ada yang menggantikan observasi langsung.",
-    tags: ["Audit", "Gudang", "Observasi"],
-    isPinned: false,
-    createdAt: "2026-03-04T19:00:00.000Z",
-    updatedAt: "2026-03-04T19:00:00.000Z",
-  },
-  {
-    id: "journal-3",
-    date: "2026-03-02",
-    title: "Perencanaan Kuartal Baru & Penataan Prioritas",
-    mood: "Sangat Baik",
-    energyLevel: 5,
-    content:
-      "Mengawali pekan dengan mengosongkan jadwal rapat sebelum jam makan siang untuk menata dokumen strategi, menyelaraskan target kuartal kedua, dan mendelegasikan tugas-tugas administratif rutin ke sistem otomasi.",
-    gratitude: [
-      "Waktu tenang tanpa distraksi notifikasi selama 3 jam penuh",
-      "Aplikasi Client OS yang semakin rapi dan mempermudah pelacakan",
-      "Dukungan keluarga di awal pekan",
-    ],
-    wins: "Menyelesaikan 100% rencana prioritas Q2 sebelum tenggat waktu.",
-    lessons:
-      "Waktu fokus mendalam (deep work) harus diblokir di kalender selayaknya rapat dengan klien terpenting.",
-    tags: ["DeepWork", "Strategi", "Prioritas"],
-    isPinned: false,
-    createdAt: "2026-03-02T17:15:00.000Z",
-    updatedAt: "2026-03-02T17:15:00.000Z",
-  },
-];
+const INITIAL_JOURNAL: JournalEntry[] = [];
 
 const STORAGE_KEY = "wira_journal_entries_v2";
 
 export function JournalView() {
-  const [entries, setEntries] = useState<JournalEntry[]>(() => {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      if (saved) return JSON.parse(saved);
-    } catch {
-      // ignore
-    }
-    return INITIAL_JOURNAL;
-  });
+  const [entries, setEntries] = useState<JournalEntry[]>(() => loadSanitizedLocalCollection<JournalEntry>(STORAGE_KEY, LEGACY_PERSONAL_VIEWS_SEED_FINGERPRINTS.journal));
 
   const [searchQuery, setSearchQuery] = useState("");
   const [filterMood, setFilterMood] = useState<string>("Semua");
@@ -444,7 +374,7 @@ export function JournalView() {
               <span className="text-xs text-muted-foreground">Mood Dominan</span>
               <p className="text-base font-bold text-primary mt-1 flex items-center gap-2">
                 <Smile size={18} />
-                {entries[0]?.mood || "Fokus & Produktif"}
+                {entries[0]?.mood || "Belum ada data"}
               </p>
             </div>
             <div className="p-4 rounded-xl border border-border bg-card">

@@ -10,6 +10,7 @@ import {
   Image as ImageIcon,
   Info,
   Maximize2,
+  Minimize2,
   MoreVertical,
   PanelBottom,
   Pin,
@@ -43,6 +44,7 @@ import {
 } from "@/hooks/useCardComponentFilter";
 import { SUB_COMPONENT_TABS, SUB_COMPONENT_TAB_MAP } from "@/core/unifiedTaxonomy";
 import type { SubComponentKey } from "@/core/hierarchyRegistry";
+import { CORNER_BRACKET_PATH, CORNER_BRACKET_INNER_PATH } from "./ModuleCardCornerBracket";
 
 export interface CardMoveMenuData {
   cardKey: string;
@@ -84,6 +86,59 @@ export function MoveArrowsIcon({ className = "size-4", ...props }: React.SVGProp
   );
 }
 
+export interface CardExpandButtonProps {
+  title: string;
+  isExpanded?: boolean;
+  onToggleExpand?: () => void;
+  hasOverflow?: boolean;
+}
+
+export function CardExpandButton({
+  title,
+  isExpanded = false,
+  onToggleExpand,
+  hasOverflow = false,
+}: CardExpandButtonProps) {
+  return (
+    <button
+      type="button"
+      disabled={!onToggleExpand}
+      aria-disabled={!onToggleExpand}
+      aria-pressed={onToggleExpand ? isExpanded : undefined}
+      onPointerDown={(e) => e.stopPropagation()}
+      onClick={(e) => {
+        if (!onToggleExpand) return;
+        e.preventDefault();
+        e.stopPropagation();
+        onToggleExpand();
+      }}
+      className={`p-1.5 rounded-xl border transition-all shrink-0 flex items-center justify-center ${
+        !onToggleExpand
+          ? "border-border/60 text-muted-foreground cursor-default"
+          : isExpanded
+            ? "border-primary/40 bg-primary/10 text-primary hover:bg-primary/15 cursor-pointer active:scale-95 shadow-2xs"
+            : hasOverflow
+              ? "border-border hover:border-primary/40 hover:bg-muted/70 text-foreground/80 hover:text-primary cursor-pointer active:scale-95"
+              : "border-border/60 hover:border-border hover:bg-muted/60 text-muted-foreground hover:text-foreground cursor-pointer active:scale-95"
+      }`}
+      title={
+        isExpanded
+          ? "Tutup tampilan penuh"
+          : hasOverflow
+            ? "Expand full view (tampilkan semua fitur)"
+            : "Expand full view"
+      }
+      aria-label={
+        isExpanded
+          ? `Tutup tampilan penuh untuk ${title}`
+          : `Expand full view untuk ${title}`
+      }
+    >
+      {isExpanded ? <Minimize2 className="size-4" /> : <Maximize2 className="size-4" />}
+    </button>
+  );
+}
+
 export interface CardMoreMenuProps {
   title: string;
   isFav: boolean;
@@ -93,6 +148,11 @@ export interface CardMoreMenuProps {
   icon?: React.ComponentType<{ className?: string; size?: number; strokeWidth?: number }>;
   defaultGradient?: string;
   componentGroups?: { name: string; count: number }[];
+  isExpanded?: boolean;
+  onToggleExpand?: () => void;
+  hasOverflow?: boolean;
+  showExpandButton?: boolean;
+  variant?: "button" | "corner";
 }
 
 export function CardMoreMenu({
@@ -104,6 +164,11 @@ export function CardMoreMenu({
   icon,
   defaultGradient,
   componentGroups,
+  isExpanded = false,
+  onToggleExpand,
+  hasOverflow = false,
+  showExpandButton = true,
+  variant = "button",
 }: CardMoreMenuProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [isMoveModalOpen, setIsMoveModalOpen] = useState(false);
@@ -607,45 +672,107 @@ export function CardMoreMenu({
     setPageQuery("");
   };
 
+  const isCornerVariant = variant === "corner";
+
   return (
     <div
-      className="flex items-center gap-1.5 shrink-0"
+      className={
+        isCornerVariant
+          ? "absolute top-0 right-0 z-20 shrink-0"
+          : "flex items-center gap-1.5 shrink-0"
+      }
       onPointerDown={(e) => e.stopPropagation()}
     >
-      {/* Dummy Expand Full View button (layout placeholder, non-interactive) */}
-      <button
-        type="button"
-        disabled
-        aria-disabled="true"
-        className="p-1.5 rounded-xl border border-border/60 text-muted-foreground transition-all cursor-default shrink-0 flex items-center justify-center"
-        title="Expand full view"
-        aria-label={`Expand full view untuk ${title}`}
-      >
-        <Maximize2 className="size-4" />
-      </button>
+      {/* Expand Full View button (floating overlay in front) */}
+      {!isCornerVariant && showExpandButton && (
+        <CardExpandButton
+          title={title}
+          isExpanded={isExpanded}
+          onToggleExpand={onToggleExpand}
+          hasOverflow={hasOverflow}
+        />
+      )}
 
       <div ref={containerRef} className="relative shrink-0">
-        <button
-          type="button"
-          onClick={(e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            if (!isOpen) {
-              updateMenuPosition();
-            }
-            setIsOpen((prev) => !prev);
-          }}
-          className={`p-1.5 rounded-xl border transition-all cursor-pointer active:scale-95 shrink-0 flex items-center justify-center ${
-            isOpen
-              ? "border-border bg-muted text-foreground shadow-2xs"
-              : "border-border/60 hover:border-border hover:bg-muted/60 text-muted-foreground hover:text-foreground"
-          }`}
-          title="Opsi lainnya"
-          aria-label={`Opsi untuk ${title}`}
-          aria-expanded={isOpen}
-        >
-          <MoreVertical className="size-4" />
-        </button>
+        {isCornerVariant ? (
+          <button
+            type="button"
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              if (!isOpen) {
+                updateMenuPosition();
+              }
+              setIsOpen((prev) => !prev);
+            }}
+            style={{
+              clipPath: "polygon(0 0, 100% 0, 100% 100%)",
+            }}
+            className="group/corner relative block w-8 h-8 cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+            title="Opsi lainnya"
+            aria-label={`Opsi untuk ${title}`}
+            aria-expanded={isOpen}
+          >
+            <svg
+              viewBox="0 0 100 100"
+              fill="none"
+              xmlns="http://www.w3.org/2000/svg"
+              className="w-full h-full pointer-events-none"
+            >
+              <path
+                d={CORNER_BRACKET_PATH}
+                className={`transition-colors duration-150 ${
+                  isOpen
+                    ? "fill-muted"
+                    : "fill-transparent group-hover/corner:fill-muted/60"
+                }`}
+              />
+              <path
+                d={CORNER_BRACKET_INNER_PATH}
+                strokeWidth="3.1"
+                className={`transition-colors duration-150 ${
+                  isOpen
+                    ? "stroke-border"
+                    : "stroke-border/60 group-hover/corner:stroke-border"
+                }`}
+              />
+              {/* 3 minimalist dots spaced exactly 3px apart along the 45° diagonal */}
+              <g
+                className={`transition-colors duration-150 ${
+                  isOpen
+                    ? "fill-foreground"
+                    : "fill-muted-foreground group-hover/corner:fill-foreground"
+                }`}
+              >
+                <circle cx="52.42" cy="24.42" r="3.5" />
+                <circle cx="64" cy="36" r="3.5" />
+                <circle cx="75.58" cy="47.58" r="3.5" />
+              </g>
+            </svg>
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              if (!isOpen) {
+                updateMenuPosition();
+              }
+              setIsOpen((prev) => !prev);
+            }}
+            className={`p-1.5 rounded-xl border transition-all cursor-pointer active:scale-95 shrink-0 flex items-center justify-center ${
+              isOpen
+                ? "border-border bg-muted text-foreground shadow-2xs"
+                : "border-border/60 hover:border-border hover:bg-muted/60 text-muted-foreground hover:text-foreground"
+            }`}
+            title="Opsi lainnya"
+            aria-label={`Opsi untuk ${title}`}
+            aria-expanded={isOpen}
+          >
+            <MoreVertical className="size-4" />
+          </button>
+        )}
 
       {isOpen &&
         menuPos &&

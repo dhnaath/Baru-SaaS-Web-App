@@ -199,21 +199,57 @@ export function SettingsTab({ icon: Icon, label, active, onClick }: any) {
   );
 }
 
+const LOCAL_PROFILE_KEY = "aio_user_profile_v1";
+
+function loadLocalProfile(): { firstName: string; lastName: string; email: string } {
+  try {
+    const raw = localStorage.getItem(LOCAL_PROFILE_KEY);
+    if (!raw) return { firstName: "", lastName: "", email: "" };
+    const parsed = JSON.parse(raw);
+    return {
+      firstName: typeof parsed?.firstName === "string" ? parsed.firstName : "",
+      lastName: typeof parsed?.lastName === "string" ? parsed.lastName : "",
+      email: typeof parsed?.email === "string" ? parsed.email : "",
+    };
+  } catch {
+    return { firstName: "", lastName: "", email: "" };
+  }
+}
+
 function ProfileSettings() {
+  const [profile, setProfile] = useState(loadLocalProfile);
+  const [saved, setSaved] = useState(false);
+
+  const initials =
+    ((profile.firstName.trim()[0] || "") + (profile.lastName.trim()[0] || "")).toUpperCase() || "ME";
+
+  const handleSave = () => {
+    try {
+      localStorage.setItem(LOCAL_PROFILE_KEY, JSON.stringify(profile));
+    } catch {
+      // ignore storage quota errors
+    }
+    setSaved(true);
+    setTimeout(() => setSaved(false), 2000);
+  };
+
   return (
     <div className="max-w-2xl space-y-6">
       <div>
         <h3 className="text-lg font-bold text-foreground mb-1">Profile Information</h3>
         <p className="text-sm text-muted-foreground mb-6">
-          Update your personal details and public profile.
+          Perbarui detail profil Anda. Data profil disimpan secara lokal di browser ini dan belum tersinkron ke server.
         </p>
       </div>
       <div className="flex items-center gap-6 pb-6 border-b border-border">
         <div className="w-20 h-20 rounded-full bg-primary text-white flex items-center justify-center font-bold text-2xl shrink-0">
-          ME
+          {initials}
         </div>
         <div>
-          <button className="px-4 py-2 bg-muted hover:bg-accent text-card-foreground text-sm font-medium rounded-lg transition-colors">
+          <button
+            type="button"
+            className="px-4 py-2 bg-muted hover:bg-accent text-card-foreground text-sm font-medium rounded-lg transition-colors"
+          >
             Change Avatar
           </button>
         </div>
@@ -224,7 +260,9 @@ function ProfileSettings() {
             <label className="text-sm font-medium text-card-foreground">First Name</label>
             <input
               type="text"
-              defaultValue="John"
+              placeholder="Nama depan"
+              value={profile.firstName}
+              onChange={(e) => setProfile((p) => ({ ...p, firstName: e.target.value }))}
               className="w-full px-4 py-2 bg-muted/30 border border-border rounded-xl outline-none focus:ring-2 focus:ring-blue-500 focus:bg-card transition-all"
             />
           </div>
@@ -232,7 +270,9 @@ function ProfileSettings() {
             <label className="text-sm font-medium text-card-foreground">Last Name</label>
             <input
               type="text"
-              defaultValue="Doe"
+              placeholder="Nama belakang"
+              value={profile.lastName}
+              onChange={(e) => setProfile((p) => ({ ...p, lastName: e.target.value }))}
               className="w-full px-4 py-2 bg-muted/30 border border-border rounded-xl outline-none focus:ring-2 focus:ring-blue-500 focus:bg-card transition-all"
             />
           </div>
@@ -241,15 +281,22 @@ function ProfileSettings() {
           <label className="text-sm font-medium text-card-foreground">Email Address</label>
           <input
             type="email"
-            defaultValue="john.doe@example.com"
+            placeholder="nama@domain.com"
+            value={profile.email}
+            onChange={(e) => setProfile((p) => ({ ...p, email: e.target.value }))}
             className="w-full px-4 py-2 bg-muted/30 border border-border rounded-xl outline-none focus:ring-2 focus:ring-blue-500 focus:bg-card transition-all"
           />
         </div>
       </div>
-      <div className="pt-4">
-        <button className="px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium rounded-xl shadow-md shadow-blue-600/20 transition-all">
+      <div className="pt-4 flex items-center gap-3">
+        <button
+          type="button"
+          onClick={handleSave}
+          className="px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium rounded-xl shadow-md shadow-blue-600/20 transition-all"
+        >
           Save Changes
         </button>
+        {saved && <span className="text-xs text-emerald-600 font-medium">Tersimpan lokal di browser</span>}
       </div>
     </div>
   );

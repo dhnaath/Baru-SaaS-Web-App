@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useEffect } from "react";
 import {
   Search,
   Sliders,
@@ -24,6 +24,7 @@ export function SearchManagerApp() {
     synonyms,
     recentQueries,
     search,
+    recordRecentQuery,
     saveSearch,
     deleteSavedSearch,
     reindexAll,
@@ -31,7 +32,7 @@ export function SearchManagerApp() {
   } = useSearchStore();
 
   const [activeTab, setActiveTab] = useState<ViewTab>("search");
-  const [queryInput, setQueryInput] = useState("DoD");
+  const [queryInput, setQueryInput] = useState("");
   const [selectedAppFilter, setSelectedAppFilter] = useState<string>("all");
   const [selectedTypeFilter, setSelectedTypeFilter] = useState<string>("all");
 
@@ -60,14 +61,24 @@ export function SearchManagerApp() {
   // Reindex feedback
   const [reindexDone, setReindexDone] = useState(false);
 
-  // Compute live search results
+  // Compute live search results (pure read, no store mutation during render)
   const searchOutcome = useMemo(() => {
     const filters: SearchFilter = {};
     if (selectedAppFilter !== "all") filters.sourceApps = [selectedAppFilter];
     if (selectedTypeFilter !== "all") filters.entityTypes = [selectedTypeFilter];
 
     return search(queryInput, filters);
-  }, [queryInput, selectedAppFilter, selectedTypeFilter, search, index]);
+  }, [queryInput, selectedAppFilter, selectedTypeFilter, search, index, synonyms]);
+
+  // Persist recent queries outside of render
+  useEffect(() => {
+    const trimmed = queryInput.trim();
+    if (!trimmed) return;
+    const timer = window.setTimeout(() => {
+      recordRecentQuery(trimmed);
+    }, 400);
+    return () => window.clearTimeout(timer);
+  }, [queryInput, recordRecentQuery]);
 
   // Facet counts
   const facets = useMemo(() => {
@@ -82,21 +93,26 @@ export function SearchManagerApp() {
     return { appCounts, typeCounts };
   }, [index]);
 
-  // Statistics calculation per specification
+  // Statistics derived strictly from stored index & search state
   const stats = useMemo(() => {
     const totalDocs = index.length;
-    const avgLatency = "2.4ms";
-    const zeroResultRate = "0.0%";
-    const queriesPerDay = 142;
+    const avgLatency = searchOutcome.latencyMs > 0 ? `${searchOutcome.latencyMs}ms` : "0ms";
+    const zeroResultRate =
+      queryInput.trim().length > 0
+        ? searchOutcome.results.length === 0
+          ? "100%"
+          : "0%"
+        : "—";
+    const recordedQueries = recentQueries.length;
 
     return {
       totalDocs,
       avgLatency,
       zeroResultRate,
-      queriesPerDay,
-      topTerms: ["DoD compliance", "security rbac", "workflow approval", "task sprint"],
+      queriesPerDay: recordedQueries,
+      topTerms: recentQueries.slice(0, 5),
     };
-  }, [index]);
+  }, [index.length, searchOutcome.latencyMs, searchOutcome.results.length, queryInput, recentQueries]);
 
   const handleSaveCurrentSearch = (e: React.FormEvent) => {
     e.preventDefault();
@@ -289,8 +305,18 @@ export function SearchManagerApp() {
               {searchOutcome.results.length === 0 ? (
                 <div className="bg-background border border-border rounded-xl p-12 text-center text-muted-foreground space-y-2">
                   <Search className="w-8 h-8 text-muted-foreground mx-auto" />
-                  <div className="font-semibold text-white">No indexed entities found matching your criteria.</div>
-                  <div className="text-xs">Try broader search terms or check our configured synonym expansions.</div>
+                  <div className="font-semibold text-foreground">
+                    {index.length === 0
+                      ? "Indeks pencarian masih kosong."
+                      : queryInput.trim() === ""
+                        ? "Ketik kata kunci untuk mulai mencari."
+                        : "Tidak ada entitas terindeks yang cocok dengan kriteria pencarian."}
+                  </div>
+                  <div className="text-xs">
+                    {index.length === 0
+                      ? "Tambahkan data pada modul terkait atau simpan pencarian kustom. Data tersimpan lokal di browser ini dan belum tersinkron ke server."
+                      : "Coba istilah yang lebih luas atau kelola sinonim pada tab Synonym Graph."}
+                  </div>
                 </div>
               ) : (
                 searchOutcome.results.map((res, i) => (

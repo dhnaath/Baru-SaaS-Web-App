@@ -1,6 +1,8 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { createWorkspaceStorage } from "../../core/persistStorage";
+import { filterExactSeedRecords } from "../../core/legacySeed";
+import { LEGACY_MILESTONE_SEED_FINGERPRINTS } from "./legacySeedFingerprints";
 import {
   StrategicMilestone,
   Prerequisite,
@@ -40,143 +42,13 @@ interface MilestoneStore {
   calculateReadiness: (milestoneId: string) => ReadinessStatus;
 }
 
-const INITIAL_MILESTONES: StrategicMilestone[] = [
-  {
-    id: "sm-01",
-    title: "Peluncuran Nasional Platform Multi-Enterprise v3",
-    description: "Checkpoint besar konvergensi seluruh divisi: R&D, Legal Compliance, Marketing Nasional, dan Sales Training.",
-    targetDate: "2026-11-15",
-    status: "at_risk",
-    ownerName: "Dian Sastrowardoyo (Head of PMO)",
-    createdAt: "2026-08-15T09:00:00Z",
-    updatedAt: "2026-09-24T00:00:00Z",
-  },
-  {
-    id: "sm-02",
-    title: "Sertifikasi Audit Keamanan Siber ISO 27001",
-    description: "Validasi kepatuhan infrastruktur data cloud dan enkripsi end-to-end oleh auditor independen.",
-    targetDate: "2026-10-30",
-    status: "on_track",
-    ownerName: "Rizky Firmansyah (CISO)",
-    createdAt: "2026-08-20T10:00:00Z",
-    updatedAt: "2026-09-24T00:00:00Z",
-  },
-  {
-    id: "sm-03",
-    title: "Ekspansi Regional Asia Tenggara (SEA Gateway)",
-    description: "Pembukaan entitas operasional dan gateway multi-mata uang di Singapura & Malaysia.",
-    targetDate: "2027-02-28",
-    status: "on_track",
-    ownerName: "Bambang Sudiro (VP Expansion)",
-    createdAt: "2026-09-01T11:00:00Z",
-    updatedAt: "2026-09-24T00:00:00Z",
-  },
-];
+const INITIAL_MILESTONES: StrategicMilestone[] = [];
 
-const INITIAL_PREREQUISITES: Prerequisite[] = [
-  {
-    id: "pre-01",
-    strategicMilestoneId: "sm-01",
-    title: "Project #03: Finalisasi Core Architecture & QA",
-    sourceType: "project",
-    sourceId: "proj-101",
-    isCritical: true,
-    currentStatus: "on_track",
-  },
-  {
-    id: "pre-02",
-    strategicMilestoneId: "sm-01",
-    title: "Project #03: Kampanye Digital & Public Relations",
-    sourceType: "project",
-    sourceId: "proj-102",
-    isCritical: true,
-    currentStatus: "on_track",
-  },
-  {
-    id: "pre-03",
-    strategicMilestoneId: "sm-01",
-    title: "Deliverable #20: Kontrak Legal & Perjanjian Lisensi SLA",
-    sourceType: "deliverable",
-    sourceId: "deliv-90",
-    isCritical: true,
-    currentStatus: "needs_revision",
-  },
-  {
-    id: "pre-04",
-    strategicMilestoneId: "sm-01",
-    title: "Goal #31: Pelatihan 50 Account Executive Baru",
-    sourceType: "goal",
-    sourceId: "goal-sales",
-    isCritical: false,
-    currentStatus: "on_track",
-  },
-  {
-    id: "pre-05",
-    strategicMilestoneId: "sm-02",
-    title: "Deliverable #20: Audit Log & Laporan Penetrasi",
-    sourceType: "deliverable",
-    sourceId: "deliv-iso",
-    isCritical: true,
-    currentStatus: "completed",
-  },
-  {
-    id: "pre-06",
-    strategicMilestoneId: "sm-02",
-    title: "Task #01: Patch Kerentanan Dependensi Open Source",
-    sourceType: "task",
-    sourceId: "task-patch",
-    isCritical: true,
-    currentStatus: "completed",
-  },
-];
+const INITIAL_PREREQUISITES: Prerequisite[] = [];
 
-const INITIAL_STAKEHOLDERS: Stakeholder[] = [
-  {
-    id: "sh-01",
-    strategicMilestoneId: "sm-01",
-    personName: "Ahmad Zulkarnaen",
-    role: "executive_sponsor",
-    department: "Board of Directors",
-  },
-  {
-    id: "sh-02",
-    strategicMilestoneId: "sm-01",
-    personName: "Dian Sastrowardoyo",
-    role: "coordinator",
-    department: "PMO / Operations",
-  },
-  {
-    id: "sh-03",
-    strategicMilestoneId: "sm-01",
-    personName: "Maya Putri",
-    role: "observer",
-    department: "Corporate Legal",
-  },
-  {
-    id: "sh-04",
-    strategicMilestoneId: "sm-02",
-    personName: "Hendra Wijaya",
-    role: "executive_sponsor",
-    department: "Chief Technology Officer",
-  },
-];
+const INITIAL_STAKEHOLDERS: Stakeholder[] = [];
 
-const INITIAL_UPDATES: MilestoneUpdate[] = [
-  {
-    id: "upd-01",
-    strategicMilestoneId: "sm-01",
-    content: "Project Produksi dan Marketing berjalan tepat jadwal. Namun approval legal masih membutuhkan revisi klausul tanggung jawab pihak ketiga.",
-    authorName: "Dian Sastrowardoyo (PMO)",
-    createdAt: "2026-09-22T14:30:00Z",
-  },
-  {
-    id: "upd-02",
-    strategicMilestoneId: "sm-02",
-    content: "Seluruh hasil audit penetrasi telah rampung dan zero critical vulnerability. Menunggu jadwal audit penutup.",
-    authorName: "Rizky Firmansyah (CISO)",
-    createdAt: "2026-09-23T11:00:00Z",
-  },
-];
+const INITIAL_UPDATES: MilestoneUpdate[] = [];
 
 export const useMilestoneStore = create<MilestoneStore>()(
   persist(
@@ -322,6 +194,17 @@ export const useMilestoneStore = create<MilestoneStore>()(
     {
       name: "ecosystem-milestone-manager-storage",
       storage: createWorkspaceStorage(),
+      version: 1,
+      migrate: (persistedState: unknown) => {
+        const state = (persistedState || {}) as Partial<MilestoneStore>;
+        return {
+          ...state,
+          milestones: filterExactSeedRecords(Array.isArray(state.milestones) ? state.milestones : [], LEGACY_MILESTONE_SEED_FINGERPRINTS.milestones),
+          prerequisites: filterExactSeedRecords(Array.isArray(state.prerequisites) ? state.prerequisites : [], LEGACY_MILESTONE_SEED_FINGERPRINTS.prerequisites),
+          stakeholders: filterExactSeedRecords(Array.isArray(state.stakeholders) ? state.stakeholders : [], LEGACY_MILESTONE_SEED_FINGERPRINTS.stakeholders),
+          updates: filterExactSeedRecords(Array.isArray(state.updates) ? state.updates : [], LEGACY_MILESTONE_SEED_FINGERPRINTS.updates),
+        } as MilestoneStore;
+      },
     }
   )
 );

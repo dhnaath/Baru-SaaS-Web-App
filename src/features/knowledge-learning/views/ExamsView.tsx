@@ -1,4 +1,6 @@
 import React, { useState, useEffect, useMemo } from "react";
+import { loadSanitizedLocalCollection } from "@/core/legacySeed";
+import { LEGACY_KNOWLEDGE_LEARNING_SEED_FINGERPRINTS } from "../legacySeedFingerprints";
 import {
   FileCheck,
   Plus,
@@ -46,85 +48,10 @@ export interface ExamItem {
   mockTests: MockTestResult[];
 }
 
-const DEFAULT_EXAMS: ExamItem[] = [
-  {
-    id: "exam_1",
-    title: "CFA Level I — Financial Analysis",
-    category: "Professional Certification",
-    examDate: "2026-11-15",
-    examTime: "08:30 AM",
-    location: "Prometric Testing Center (Jakarta)",
-    targetScore: "Top 10% Decile (>72%)",
-    passingGrade: "Approx. 70%",
-    registrationStatus: "Registered",
-    notes: "Review Ethics formulas and Financial Statement Analysis heavily during the final 3 weeks.",
-    topics: [
-      { id: "t1", title: "Ethical and Professional Standards", module: "Ethics", status: "mastered" },
-      { id: "t2", title: "Quantitative Methods & Time Value", module: "Quant", status: "mastered" },
-      { id: "t3", title: "Financial Reporting & Analysis (FSA)", module: "Financial Reporting", status: "in_progress" },
-      { id: "t4", title: "Corporate Issuers & Governance", module: "Corporate", status: "in_progress" },
-      { id: "t5", title: "Equity Investments & Valuation", module: "Equity", status: "not_started" },
-      { id: "t6", title: "Fixed Income Analysis & Duration", module: "Fixed Income", status: "in_progress" },
-      { id: "t7", title: "Derivatives & Forward Contracts", module: "Derivatives", status: "not_started" },
-      { id: "t8", title: "Portfolio Management Basics", module: "Portfolio", status: "not_started" },
-    ],
-    mockTests: [
-      { id: "m1", title: "Kaplan Mock Exam 1 (Session AM)", date: "2026-08-20", score: 68, maxScore: 100, passed: false },
-      { id: "m2", title: "CFA Institute Official Mock A", date: "2026-09-10", score: 74, maxScore: 100, passed: true },
-    ],
-  },
-  {
-    id: "exam_2",
-    title: "IELTS Academic Test",
-    category: "Language Proficiency",
-    examDate: "2026-10-24",
-    examTime: "13:00 PM",
-    location: "British Council IDP Test Venue",
-    targetScore: "Overall Band 8.0",
-    passingGrade: "Band 7.0 Requirement",
-    registrationStatus: "Registered",
-    notes: "Writing Task 2 structure needs coherent cohesive devices. Practice timed speaking drills.",
-    topics: [
-      { id: "i1", title: "Listening Section 4 (Academic Monologue)", module: "Listening", status: "mastered" },
-      { id: "i2", title: "Reading True/False/Not Given Mastery", module: "Reading", status: "mastered" },
-      { id: "i3", title: "Writing Task 1: Complex Chart Synthesis", module: "Writing", status: "in_progress" },
-      { id: "i4", title: "Writing Task 2: Counter-argumentation", module: "Writing", status: "in_progress" },
-      { id: "i5", title: "Speaking Part 3: Abstract Discourse", module: "Speaking", status: "in_progress" },
-    ],
-    mockTests: [
-      { id: "im1", title: "Cambridge IELTS 18 Practice Test", date: "2026-09-05", score: 7.5, maxScore: 9.0, passed: true },
-    ],
-  },
-  {
-    id: "exam_3",
-    title: "AWS Certified Solutions Architect (SAA-C03)",
-    category: "Cloud & DevOps",
-    examDate: "2026-12-05",
-    examTime: "10:00 AM",
-    location: "Pearson VUE Online Proctored",
-    targetScore: "850 / 1000",
-    passingGrade: "720 / 1000",
-    registrationStatus: "Planning",
-    notes: "Deep dive on VPC Peering, Transit Gateway, and Multi-region Aurora replication.",
-    topics: [
-      { id: "a1", title: "Design Resilient Architectures", module: "Architecture", status: "mastered" },
-      { id: "a2", title: "Design High-Performing Architectures", module: "Performance", status: "in_progress" },
-      { id: "a3", title: "Design Secure Applications and Architectures", module: "Security", status: "not_started" },
-      { id: "a4", title: "Design Cost-Optimized Architectures", module: "Cost Optimization", status: "not_started" },
-    ],
-    mockTests: [],
-  },
-];
+const DEFAULT_EXAMS: ExamItem[] = [];
 
 export function ExamsView() {
-  const [exams, setExams] = useState<ExamItem[]>(() => {
-    try {
-      const saved = localStorage.getItem("client_os_exams_data");
-      return saved ? JSON.parse(saved) : DEFAULT_EXAMS;
-    } catch {
-      return DEFAULT_EXAMS;
-    }
-  });
+  const [exams, setExams] = useState<ExamItem[]>(() => loadSanitizedLocalCollection<ExamItem>("client_os_exams_data", LEGACY_KNOWLEDGE_LEARNING_SEED_FINGERPRINTS.exams));
 
   const [selectedExamId, setSelectedExamId] = useState<string>(() => {
     return exams[0]?.id || "exam_1";

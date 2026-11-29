@@ -1,4 +1,6 @@
 import React, { useState, useEffect, useMemo } from "react";
+import { loadSanitizedLocalCollection } from "@/core/legacySeed";
+import { LEGACY_CREATIVE_WORKSPACE_SEED_FINGERPRINTS } from "../legacySeedFingerprints";
 import {
   Gamepad2,
   Trophy,
@@ -30,74 +32,7 @@ export interface GameItem {
   strategicTakeaway: string;
 }
 
-const INITIAL_GAMES: GameItem[] = [
-  {
-    id: "game-1",
-    title: "Capitalism Lab",
-    category: "Simulasi Bisnis",
-    platform: "PC / Steam",
-    status: "Sedang Dimainkan",
-    rating: 9.6,
-    hoursPlayed: 84,
-    coverUrl: "https://images.unsplash.com/photo-1611974789855-9c2a0a7236a3?auto=format&fit=crop&w=600&q=80",
-    strategicTakeaway: "Simulasi paling presisi untuk alokasi modal korporat, perang harga margin kotor, penetapan royalti paten R&D, dan M&A hostile takeover.",
-  },
-  {
-    id: "game-2",
-    title: "Factorio",
-    category: "Logistik & Optimasi",
-    platform: "PC / Steam",
-    status: "Selesai",
-    rating: 9.8,
-    hoursPlayed: 142,
-    coverUrl: "https://images.unsplash.com/photo-1581091226825-a6a2a5aee158?auto=format&fit=crop&w=600&q=80",
-    strategicTakeaway: "Penerapan murni Theory of Constraints (Goldratt) — setiap kali satu bottleneck rantai konveyor diselesaikan, bottleneck baru selalu muncul di downstream.",
-  },
-  {
-    id: "game-3",
-    title: "Civilization VI",
-    category: "Geopolitik & Diplomasi",
-    platform: "PC / Steam",
-    status: "Sedang Dimainkan",
-    rating: 9.3,
-    hoursPlayed: 110,
-    coverUrl: "https://images.unsplash.com/photo-1579783902614-a3fb3927b675?auto=format&fit=crop&w=600&q=80",
-    strategicTakeaway: "Manajemen aliansi multilateral, investasi infrastruktur era industrial, dan perimbangan soft power kebudayaan vs hard power pertahanan.",
-  },
-  {
-    id: "game-4",
-    title: "Catur Klasik (Chess)",
-    category: "Taktik & Catur",
-    platform: "Board Game",
-    status: "Sedang Dimainkan",
-    rating: 10.0,
-    hoursPlayed: 320,
-    coverUrl: "https://images.unsplash.com/photo-1529699211952-734e80c4d42b?auto=format&fit=crop&w=600&q=80",
-    strategicTakeaway: "Penguasaan petak tengah (center control), kalkulasi tempo pertukaran bidak, dan seni mengorbankan keuntungan taktis demi posisi strategis dominan.",
-  },
-  {
-    id: "game-5",
-    title: "Cities: Skylines",
-    category: "Simulasi Bisnis",
-    platform: "PC / Steam",
-    status: "Selesai",
-    rating: 9.1,
-    hoursPlayed: 65,
-    coverUrl: "https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=600&q=80",
-    strategicTakeaway: "Alokasi anggaran modal publik, dampak kemacetan logistik terhadap penerimaan pajak komersial, dan perencanaan zonasi utilitas publik.",
-  },
-  {
-    id: "game-6",
-    title: "Offworld Trading Company",
-    category: "Ekonomi Pasar",
-    platform: "PC / Steam",
-    status: "Backlog",
-    rating: 8.7,
-    hoursPlayed: 18,
-    coverUrl: "https://images.unsplash.com/photo-1451187580459-43490279c0fa?auto=format&fit=crop&w=600&q=80",
-    strategicTakeaway: "Perang komoditas dinamis: manipulasi penawaran/permintaan sumber daya alam dan taktik cornering pasar untuk memicu kebangkrutan pesaing.",
-  },
-];
+const INITIAL_GAMES: GameItem[] = [];
 
 // Interactive Decision Simulator Scenarios
 interface Scenario {
@@ -197,18 +132,7 @@ const SCENARIOS: Scenario[] = [
 ];
 
 export function GamesView() {
-  const [games, setGames] = useState<GameItem[]>(() => {
-    try {
-      const saved = localStorage.getItem("aio_games_v1");
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
-      }
-    } catch {
-      // fallback
-    }
-    return INITIAL_GAMES;
-  });
+  const [games, setGames] = useState<GameItem[]>(() => loadSanitizedLocalCollection<GameItem>("aio_games_v1", LEGACY_CREATIVE_WORKSPACE_SEED_FINGERPRINTS.games));
 
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("Semua");

@@ -3,7 +3,8 @@ import { Link } from "@tanstack/react-router";
 import { motion } from "framer-motion";
 import { useFavorites } from "@/hooks/useFavorites";
 import { useKembaliButtonClass } from "@/hooks/useKembaliButtonClass";
-import { CardMoreMenu } from "@/components/common/CardMoreMenu";
+import { CardMoreMenu, CardExpandButton } from "@/components/common/CardMoreMenu";
+import { ExpandedCardFloatingModal } from "@/components/common/ExpandedCardFloatingModal";
 import {
   buildModuleCategoryGroups,
   getComponentCategoryIcon,
@@ -12,6 +13,7 @@ import {
 import { MovedCardsGridItems } from "@/components/common/MovedCardsGridItems";
 import { useCardIconColor, resolveIconBg } from "@/hooks/useCardIconColor";
 import { useCardIconImage } from "@/hooks/useCardIconImage";
+import { useSquareCardExpand } from "@/hooks/useSquareCardExpand";
 import {
   LauncherPageProvider,
   makeMovedCardKey,
@@ -1099,295 +1101,412 @@ export const ModeFlipCard = ({
     toggleHideComponent,
     unhideAllComponents,
   } = useCardComponentFilter(app.name, app.to);
+  const {
+    isExpanded,
+    toggleExpand,
+    closeExpand,
+    isOverflowing,
+    cardRef,
+    contentRef,
+    outerCardStyle,
+    innerCardStyle,
+  } = useSquareCardExpand([
+    selectedComponent,
+    hiddenComponents.length,
+    categoryGroups?.length || 0,
+    app.subMenus?.length || 0,
+  ]);
 
   if (currentPageId && isCardMovedOut(currentPageId, app.to, app.name)) {
     return null;
   }
 
-  return (
-    <div className="w-full [perspective:1000px] min-h-[220px]">
-      <motion.div
-        className="relative w-full h-full min-h-[220px] [transform-style:preserve-3d]"
-        animate={{
-          rotateX: isFlipped && interactionConfig.axis === "x" ? 180 * interactionConfig.dir : 0,
-          rotateY: isFlipped && interactionConfig.axis === "y" ? 180 * interactionConfig.dir : 0,
-        }}
-        transition={{ duration: 0.6, type: "spring", stiffness: 80, damping: 15 }}
-        onAnimationComplete={() => {
-          if (!isFlipped && wasFlippedRef.current) {
-            wasFlippedRef.current = false;
-            setInteractionConfig((prev) => {
-              let nextAxis = prev.axis;
-              let nextDir = prev.dir;
-              while (nextAxis === prev.axis && nextDir === prev.dir) {
-                nextAxis = Math.random() > 0.5 ? "x" : "y";
-                nextDir = Math.random() > 0.5 ? 1 : -1;
-              }
-              return { axis: nextAxis, dir: nextDir };
-            });
-          }
-        }}
+  const moveData = currentPageId
+    ? {
+        cardKey: makeMovedCardKey(currentPageId, app.to, app.name),
+        originPageId: currentPageId,
+        currentPageId,
+        to: app.to,
+        badge: app.badge || ecosystem,
+        shortDesc: app.shortDesc,
+        gradient: cardGradient,
+        icon: app.icon,
+        features: app.subMenus?.map((sub) => ({
+          title: sub.label,
+          to: app.to,
+        })),
+        categoryGroups: categoryGroups?.map((g) => ({
+          id: g.id,
+          categoryNumber: g.categoryNumber,
+          name: g.name,
+          items: g.items.map((item) => ({
+            title: item.title,
+            to: item.to,
+            desc: item.desc,
+          })),
+        })),
+      }
+    : undefined;
+
+  const renderCornerMenu = () => (
+    <CardMoreMenu
+      title={app.name}
+      isFav={isFav}
+      onToggleFavorite={() => toggleFavorite(app.to)}
+      to={app.to}
+      icon={app.icon}
+      defaultGradient={cardGradient}
+      componentGroups={categoryGroups?.map((g) => ({
+        name: g.name,
+        count: g.items.length,
+      }))}
+      moveData={moveData}
+      showExpandButton={false}
+      variant="corner"
+    />
+  );
+
+  const renderCardHeader = (inFloatingModal = false) => (
+    <div className="flex items-start justify-between gap-2.5 pr-2 shrink-0">
+      <Link
+        to={app.to as any}
+        onClick={inFloatingModal ? closeExpand : undefined}
+        className="flex items-center gap-3 group/header min-w-0 flex-1 outline-none"
       >
-        {/* Front Face - Mengikuti gaya bersih kotak Tools 100 */}
         <div
-          className={`w-full h-full rounded-[28px] border border-border bg-card p-4 sm:p-5 shadow-xs hover:shadow-md transition-shadow flex flex-col justify-between gap-3 group ${
-            isFlipped ? "pointer-events-none" : ""
-          }`}
-          style={{
-            backfaceVisibility: "hidden",
-            WebkitBackfaceVisibility: "hidden",
-            transform: "rotateY(0deg)",
+          className={`h-11 w-11 rounded-full overflow-hidden flex items-center justify-center text-white shadow-xs shrink-0 ${iconBg.className} group-hover/header:scale-105 transition-all`}
+          style={iconBg.style}
+        >
+          {customImageSrc ? (
+            <img src={customImageSrc} alt={app.name} className="h-full w-full object-cover" />
+          ) : (
+            <DisplayIcon className="h-5 w-5 opacity-90 drop-shadow-sm" strokeWidth={1.75} />
+          )}
+        </div>
+        <div className="min-w-0">
+          <h4 className="font-bold text-base text-foreground group-hover/header:text-primary transition-colors truncate">
+            {app.name}
+          </h4>
+          {app.badge && (
+            <span className="text-[11px] text-muted-foreground truncate block mt-0.5">
+              {app.badge}
+            </span>
+          )}
+        </div>
+      </Link>
+
+      {isCardPinned && (
+        <div className="flex items-center gap-1.5 shrink-0">
+          <button
+            type="button"
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              togglePin(app.to || app.name, currentPageId);
+            }}
+            className="p-1.5 rounded-xl border border-primary/25 bg-primary/15 text-primary hover:bg-primary/20 hover:border-primary/40 transition-all cursor-pointer active:scale-95 shrink-0 flex items-center justify-center shadow-2xs"
+            title="Lepas pin dari bagian atas halaman"
+            aria-label="Lepas pin kartu"
+          >
+            <Pin size={14} className="fill-primary rotate-45" />
+          </button>
+        </div>
+      )}
+    </div>
+  );
+
+  const renderCardFooter = (inFloatingModal = false) => (
+    <div className="pt-2 flex items-center justify-between gap-1.5 text-xs shrink-0">
+      <button
+        type="button"
+        onClick={(e) => {
+          if (inFloatingModal) {
+            closeExpand();
+          }
+          handleFlip(e);
+        }}
+        className="p-1.5 rounded-xl border border-border/60 hover:border-border hover:bg-muted/60 text-muted-foreground hover:text-foreground transition-all cursor-pointer active:scale-95 shrink-0 flex items-center justify-center group/btn"
+        title="Lihat Related"
+        aria-label="Lihat Related"
+      >
+        <ArrowRight className="size-4 group-hover/btn:translate-x-0.5 transition-transform" />
+      </button>
+      <CardExpandButton
+        title={app.name}
+        isExpanded={inFloatingModal ? true : isExpanded}
+        onToggleExpand={inFloatingModal ? closeExpand : toggleExpand}
+        hasOverflow={isOverflowing}
+      />
+    </div>
+  );
+
+  const renderCardBody = (inFloatingModal = false) => {
+    if (!categoryGroups || categoryGroups.length === 0) return null;
+    const visibleGroups = categoryGroups.filter((group) =>
+      isCardComponentVisible(group.name, selectedComponent, hiddenComponents)
+    );
+    const hiddenOnCardCount = categoryGroups.filter((group) =>
+      isCardComponentHidden(group.name, hiddenComponents)
+    ).length;
+    if (visibleGroups.length === 0) {
+      const selectedKey = selectedComponent !== "all" ? selectedComponent : null;
+      const isSelectedHidden = Boolean(
+        selectedKey && hiddenComponents.includes(selectedKey)
+      );
+      const allHiddenOnly = !selectedKey && hiddenOnCardCount > 0;
+      const activeCompLabel = selectedKey
+        ? SUB_COMPONENT_TAB_MAP[selectedKey]?.label || selectedKey
+        : null;
+      return (
+        <div className="py-4 flex flex-col items-center justify-center text-center gap-2">
+          <p className="text-[11px] text-muted-foreground">
+            {isSelectedHidden ? (
+              <>
+                Komponen{" "}
+                <span className="font-semibold text-foreground">{activeCompLabel}</span> sedang disembunyikan.
+              </>
+            ) : allHiddenOnly ? (
+              "Semua komponen di modul ini sedang disembunyikan."
+            ) : (
+              <>
+                Belum ada komponen{" "}
+                <span className="font-semibold text-foreground">{activeCompLabel}</span> di modul ini.
+              </>
+            )}
+          </p>
+          <button
+            type="button"
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              if (selectedKey && isSelectedHidden) {
+                toggleHideComponent(selectedKey);
+              } else if (allHiddenOnly) {
+                unhideAllComponents();
+              } else {
+                resetComponentFilter();
+              }
+            }}
+            className="inline-flex items-center justify-center h-7 px-3 rounded-[28px] text-[11px] font-medium bg-primary text-primary-foreground cursor-pointer hover:opacity-90 transition-opacity"
+          >
+            {isSelectedHidden ? "Tampilkan Kembali" : "Tampilkan Semua"}
+          </button>
+        </div>
+      );
+    }
+    const useTwoCols = inFloatingModal && visibleGroups.length > 1;
+    const renderGroupBlock = (group: (typeof visibleGroups)[number]) => {
+      const CategoryIcon = getComponentCategoryIcon(group.name);
+      return (
+        <div key={group.id} className="flex flex-col min-w-0">
+          <span className="inline-flex items-center justify-center gap-1 text-[10px] font-normal tracking-wider text-muted-foreground mb-1.5 text-center shrink-0">
+            {CategoryIcon && <CategoryIcon size={11} className="shrink-0" />}
+            <span>{group.name} ({group.items.length}):</span>
+            {selectedComponent !== "all" && (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  resetComponentFilter();
+                }}
+                className="ml-1 text-[10px] font-semibold text-primary hover:underline cursor-pointer"
+                title="Tampilkan semua komponen"
+              >
+                (Semua)
+              </button>
+            )}
+          </span>
+          <div className="flex flex-wrap justify-center gap-1.5">
+            {group.items.map((item, idx) => (
+              <Link
+                key={idx}
+                to={item.to as any}
+                onClick={inFloatingModal ? closeExpand : undefined}
+                title={item.title}
+                className={
+                  item.inverted
+                    ? "w-auto max-w-full inline-flex items-center justify-center px-[6px] py-[6px] rounded-full bg-black dark:bg-foreground hover:opacity-85 text-[11px] font-medium text-white dark:text-muted transition-all cursor-pointer border border-black dark:border-foreground group/chip text-center"
+                    : "w-auto max-w-full inline-flex items-center justify-center px-[6px] py-[6px] rounded-full bg-muted/60 hover:bg-primary/10 hover:text-primary text-[11px] font-medium text-foreground transition-all cursor-pointer border border-border/40 hover:border-primary/30 group/chip text-center"
+                }
+              >
+                <span className="module-chip-label whitespace-normal">{item.title}</span>
+              </Link>
+            ))}
+          </div>
+        </div>
+      );
+    };
+
+    const hiddenFooter = hiddenOnCardCount > 0 ? (
+      <div className="pt-1 flex justify-center">
+        <button
+          type="button"
+          onClick={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            unhideAllComponents();
+          }}
+          className="text-[10px] text-muted-foreground hover:text-primary hover:underline cursor-pointer transition-colors"
+          title="Tampilkan kembali komponen yang disembunyikan"
+        >
+          {hiddenOnCardCount} komponen disembunyikan · Tampilkan
+        </button>
+      </div>
+    ) : null;
+
+    if (useTwoCols) {
+      const sections: Array<{ type: "full" | "pair"; groups: typeof visibleGroups }> = [];
+      for (const group of visibleGroups) {
+        if (group.items.length >= 5) {
+          sections.push({ type: "full", groups: [group] });
+        } else {
+          const last = sections[sections.length - 1];
+          if (last && last.type === "pair") {
+            last.groups.push(group);
+          } else {
+            sections.push({ type: "pair", groups: [group] });
+          }
+        }
+      }
+      return (
+        <div className="space-y-3.5">
+          {sections.map((section, sIdx) =>
+            section.type === "pair" && section.groups.length > 1 ? (
+              <div
+                key={`pair-${sIdx}`}
+                className="w-full max-w-[320px] mx-auto grid grid-cols-2 gap-x-2 gap-y-3.5 items-start"
+              >
+                {section.groups.map(renderGroupBlock)}
+              </div>
+            ) : (
+              <React.Fragment key={`single-${sIdx}`}>
+                {section.groups.map(renderGroupBlock)}
+              </React.Fragment>
+            )
+          )}
+          {hiddenFooter}
+        </div>
+      );
+    }
+
+    return (
+      <div className="space-y-3">
+        {visibleGroups.map(renderGroupBlock)}
+        {hiddenFooter}
+      </div>
+    );
+  };
+
+  return (
+    <>
+      <div
+        ref={cardRef}
+        className="relative w-full self-start [perspective:1000px]"
+        style={outerCardStyle}
+      >
+        <motion.div
+          className="absolute inset-0 w-full h-full [transform-style:preserve-3d]"
+          style={innerCardStyle}
+          animate={{
+            rotateX: isFlipped && interactionConfig.axis === "x" ? 180 * interactionConfig.dir : 0,
+            rotateY: isFlipped && interactionConfig.axis === "y" ? 180 * interactionConfig.dir : 0,
+          }}
+          transition={{ duration: 0.6, type: "spring", stiffness: 80, damping: 15 }}
+          onAnimationComplete={() => {
+            if (!isFlipped && wasFlippedRef.current) {
+              wasFlippedRef.current = false;
+              setInteractionConfig((prev) => {
+                let nextAxis = prev.axis;
+                let nextDir = prev.dir;
+                while (nextAxis === prev.axis && nextDir === prev.dir) {
+                  nextAxis = Math.random() > 0.5 ? "x" : "y";
+                  nextDir = Math.random() > 0.5 ? 1 : -1;
+                }
+                return { axis: nextAxis, dir: nextDir };
+              });
+            }
           }}
         >
-          <div>
-            <div className="flex items-start justify-between gap-3">
-              <Link
-                to={app.to as any}
-                className="flex items-center gap-3 group/header min-w-0 flex-1 outline-none"
-              >
-                <div
-                  className={`h-11 w-11 rounded-full overflow-hidden flex items-center justify-center text-white shadow-xs shrink-0 ${iconBg.className} group-hover/header:scale-105 transition-all`}
-                  style={iconBg.style}
-                >
-                  {customImageSrc ? (
-                    <img src={customImageSrc} alt={app.name} className="h-full w-full object-cover" />
-                  ) : (
-                    <DisplayIcon className="h-5 w-5 opacity-90 drop-shadow-sm" strokeWidth={1.75} />
-                  )}
-                </div>
-                <div className="min-w-0">
-                  <h4 className="font-bold text-base text-foreground group-hover/header:text-primary transition-colors truncate">
-                    {app.name}
-                  </h4>
-                  {app.badge && (
-                    <span className="text-[11px] text-muted-foreground truncate block mt-0.5">
-                      {app.badge}
-                    </span>
-                  )}
-                </div>
-              </Link>
+          {/* Front Face - Mengikuti gaya bersih kotak Tools 100 */}
+          <div
+            className={`absolute inset-0 w-full h-full overflow-hidden rounded-[28px] rounded-tr-[11px] border border-border bg-card p-4 sm:p-5 shadow-xs hover:shadow-md transition-shadow flex flex-col justify-between gap-3 group ${
+              isFlipped ? "pointer-events-none" : ""
+            }`}
+            style={{
+              ...innerCardStyle,
+              backfaceVisibility: "hidden",
+              WebkitBackfaceVisibility: "hidden",
+              transform: "rotateY(0deg)",
+            }}
+          >
+            {renderCornerMenu()}
 
-              <div className="flex items-center gap-1.5 shrink-0">
-                {isCardPinned && (
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.preventDefault();
-                      e.stopPropagation();
-                      togglePin(app.to || app.name, currentPageId);
-                    }}
-                    className="p-1.5 rounded-xl border border-primary/25 bg-primary/15 text-primary hover:bg-primary/20 hover:border-primary/40 transition-all cursor-pointer active:scale-95 shrink-0 flex items-center justify-center shadow-2xs"
-                    title="Lepas pin dari bagian atas halaman"
-                    aria-label="Lepas pin kartu"
-                  >
-                    <Pin size={14} className="fill-primary rotate-45" />
-                  </button>
-                )}
-                <CardMoreMenu
-                  title={app.name}
-                  isFav={isFav}
-                  onToggleFavorite={() => toggleFavorite(app.to)}
-                  to={app.to}
-                  icon={app.icon}
-                  defaultGradient={cardGradient}
-                  componentGroups={categoryGroups?.map((g) => ({
-                    name: g.name,
-                    count: g.items.length,
-                  }))}
-                  moveData={
-                    currentPageId
-                      ? {
-                          cardKey: makeMovedCardKey(currentPageId, app.to, app.name),
-                          originPageId: currentPageId,
-                          currentPageId,
-                          to: app.to,
-                          badge: app.badge || ecosystem,
-                          shortDesc: app.shortDesc,
-                          gradient: cardGradient,
-                          icon: app.icon,
-                          features: app.subMenus?.map((sub) => ({
-                            title: sub.label,
-                            to: app.to,
-                          })),
-                          categoryGroups: categoryGroups?.map((g) => ({
-                            id: g.id,
-                            categoryNumber: g.categoryNumber,
-                            name: g.name,
-                            items: g.items.map((item) => ({
-                              title: item.title,
-                              to: item.to,
-                              desc: item.desc,
-                            })),
-                          })),
-                        }
-                      : undefined
-                  }
-                />
-              </div>
+            <div className="flex flex-col flex-1 min-h-0">
+              {renderCardHeader(false)}
+
+              {/* Submenu Fitur Chips */}
+              {categoryGroups && categoryGroups.length > 0 && (
+                <div
+                  ref={contentRef}
+                  className="mt-3 pt-2.5 border-t border-border/60 relative flex flex-col flex-1 min-h-0 overflow-hidden"
+                >
+                  {renderCardBody(false)}
+                  {isOverflowing && (
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-x-0 bottom-0 h-14 bg-linear-to-t from-card via-card/85 to-transparent"
+                    />
+                  )}
+                </div>
+              )}
             </div>
 
-            {/* Submenu Fitur Chips */}
-            {categoryGroups && categoryGroups.length > 0 && (
-              <div className="mt-3 pt-2.5 border-t border-border/60">
-                {(() => {
-                  const visibleGroups = categoryGroups.filter((group) =>
-                    isCardComponentVisible(group.name, selectedComponent, hiddenComponents)
-                  );
-                  const hiddenOnCardCount = categoryGroups.filter((group) =>
-                    isCardComponentHidden(group.name, hiddenComponents)
-                  ).length;
-                  if (visibleGroups.length === 0) {
-                    const selectedKey = selectedComponent !== "all" ? selectedComponent : null;
-                    const isSelectedHidden = Boolean(
-                      selectedKey && hiddenComponents.includes(selectedKey)
-                    );
-                    const allHiddenOnly = !selectedKey && hiddenOnCardCount > 0;
-                    const activeCompLabel = selectedKey
-                      ? SUB_COMPONENT_TAB_MAP[selectedKey]?.label || selectedKey
-                      : null;
-                    return (
-                      <div className="py-4 flex flex-col items-center justify-center text-center gap-2">
-                        <p className="text-[11px] text-muted-foreground">
-                          {isSelectedHidden ? (
-                            <>
-                              Komponen{" "}
-                              <span className="font-semibold text-foreground">{activeCompLabel}</span> sedang disembunyikan.
-                            </>
-                          ) : allHiddenOnly ? (
-                            "Semua komponen di modul ini sedang disembunyikan."
-                          ) : (
-                            <>
-                              Belum ada komponen{" "}
-                              <span className="font-semibold text-foreground">{activeCompLabel}</span> di modul ini.
-                            </>
-                          )}
-                        </p>
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.preventDefault();
-                            e.stopPropagation();
-                            if (selectedKey && isSelectedHidden) {
-                              toggleHideComponent(selectedKey);
-                            } else if (allHiddenOnly) {
-                              unhideAllComponents();
-                            } else {
-                              resetComponentFilter();
-                            }
-                          }}
-                          className="inline-flex items-center justify-center h-7 px-3 rounded-[28px] text-[11px] font-medium bg-primary text-primary-foreground cursor-pointer hover:opacity-90 transition-opacity"
-                        >
-                          {isSelectedHidden ? "Tampilkan Kembali" : "Tampilkan Semua"}
-                        </button>
-                      </div>
-                    );
-                  }
-                  return (
-                    <div className="max-h-[140px] overflow-y-auto no-scrollbar pr-0.5 space-y-3">
-                      {visibleGroups.map((group) => {
-                        const CategoryIcon = getComponentCategoryIcon(group.name);
-                        return (
-                          <div key={group.id} className="flex flex-col">
-                            <span className="inline-flex items-center justify-center gap-1 text-[10px] font-normal tracking-wider text-muted-foreground mb-1.5 text-center shrink-0">
-                              {CategoryIcon && <CategoryIcon size={11} className="shrink-0" />}
-                              <span>{group.name} ({group.items.length}):</span>
-                              {selectedComponent !== "all" && (
-                                <button
-                                  type="button"
-                                  onClick={(e) => {
-                                    e.preventDefault();
-                                    e.stopPropagation();
-                                    resetComponentFilter();
-                                  }}
-                                  className="ml-1 text-[10px] font-semibold text-primary hover:underline cursor-pointer"
-                                  title="Tampilkan semua komponen"
-                                >
-                                  (Semua)
-                                </button>
-                              )}
-                            </span>
-                            <div className="flex flex-wrap justify-center gap-1.5">
-                              {group.items.map((item, idx) => (
-                                <Link
-                                  key={idx}
-                                  to={item.to as any}
-                                  title={item.title}
-                                  className={
-                                    item.inverted
-                                      ? "w-auto max-w-full inline-flex items-center justify-center px-[6px] py-[6px] rounded-full bg-black dark:bg-foreground hover:opacity-85 text-[11px] font-medium text-white dark:text-muted transition-all cursor-pointer border border-black dark:border-foreground group/chip text-center"
-                                      : "w-auto max-w-full inline-flex items-center justify-center px-[6px] py-[6px] rounded-full bg-muted/60 hover:bg-primary/10 hover:text-primary text-[11px] font-medium text-foreground transition-all cursor-pointer border border-border/40 hover:border-primary/30 group/chip text-center"
-                                  }
-                                >
-                                  <span className="module-chip-label whitespace-normal">{item.title}</span>
-                                </Link>
-                              ))}
-                            </div>
-                          </div>
-                        );
-                      })}
-                      {hiddenOnCardCount > 0 && (
-                        <div className="pt-1 flex justify-center">
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.preventDefault();
-                              e.stopPropagation();
-                              unhideAllComponents();
-                            }}
-                            className="text-[10px] text-muted-foreground hover:text-primary hover:underline cursor-pointer transition-colors"
-                            title="Tampilkan kembali komponen yang disembunyikan"
-                          >
-                            {hiddenOnCardCount} komponen disembunyikan · Tampilkan
-                          </button>
-                        </div>
-                      )}
-                    </div>
-                  );
-                })()}
-              </div>
-            )}
+            {/* Action Bottom Bar - Expand & Panah Flip di bawah kanan */}
+            {renderCardFooter(false)}
           </div>
 
-          {/* Action Bottom Bar - Icon panah saja selaras MBACard */}
-          <div className="pt-2 flex items-center justify-end text-xs shrink-0">
+          {/* Back Face (Warna icon app + tombol kembali di ujung bawah kanan persis Tools 100) */}
+          <div
+            className={`absolute inset-0 w-full h-full rounded-[28px] ${cardGradient} p-4 shadow-lg border border-white/20 flex flex-col justify-end items-end overflow-hidden ${
+              isFlipped ? "pointer-events-auto" : "pointer-events-none"
+            }`}
+            style={{
+              backfaceVisibility: "hidden",
+              WebkitBackfaceVisibility: "hidden",
+              transform:
+                interactionConfig.axis === "x"
+                  ? `rotateX(${180 * interactionConfig.dir}deg)`
+                  : `rotateY(${180 * interactionConfig.dir}deg)`,
+            }}
+          >
             <button
               type="button"
               onClick={handleFlip}
-              className="p-1.5 rounded-xl border border-border/60 hover:border-border hover:bg-muted/60 text-muted-foreground hover:text-foreground transition-all cursor-pointer active:scale-95 shrink-0 flex items-center justify-center group/btn"
-              title="Lihat Related"
-              aria-label="Lihat Related"
+              className={kembaliBtnClass}
+              title="Kembali"
             >
-              <ArrowRight className="size-4 group-hover/btn:translate-x-0.5 transition-transform" />
+              <RotateCcw size={12} className="shrink-0" />
+              <span className="text-[11px] font-medium">Kembali</span>
             </button>
           </div>
-        </div>
+        </motion.div>
+      </div>
 
-        {/* Back Face (Warna icon app + tombol kembali di ujung bawah kanan persis Tools 100) */}
-        <div
-          className={`absolute inset-0 w-full h-full rounded-[28px] ${cardGradient} p-4 shadow-lg border border-white/20 flex flex-col justify-end items-end overflow-hidden ${
-            isFlipped ? "pointer-events-auto" : "pointer-events-none"
-          }`}
-          style={{
-            backfaceVisibility: "hidden",
-            WebkitBackfaceVisibility: "hidden",
-            transform:
-              interactionConfig.axis === "x"
-                ? `rotateX(${180 * interactionConfig.dir}deg)`
-                : `rotateY(${180 * interactionConfig.dir}deg)`,
-          }}
-        >
-          <button
-            type="button"
-            onClick={handleFlip}
-            className={kembaliBtnClass}
-            title="Kembali"
-          >
-            <RotateCcw size={12} className="shrink-0" />
-            <span className="text-[11px] font-medium">Kembali</span>
-          </button>
+      <ExpandedCardFloatingModal
+        isOpen={isExpanded}
+        onClose={closeExpand}
+        anchorRef={cardRef}
+        cardClassName="p-4 sm:p-5 gap-3"
+        topRightAction={renderCornerMenu()}
+        header={renderCardHeader(true)}
+        footer={renderCardFooter(true)}
+      >
+        <div className="pt-2.5 border-t border-border/60">
+          {renderCardBody(true)}
         </div>
-      </motion.div>
-    </div>
+      </ExpandedCardFloatingModal>
+    </>
   );
 };
 
@@ -1565,7 +1684,7 @@ function ModeSectionContent({
         </div>
 
         {/* Grid Aplikasi Terintegrasi - Mengikuti gaya kotak Tools 100 */}
-        <div className="w-full grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+        <div className="w-full grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
           {sortedApps.map((app) => (
             <ModeFlipCard
               key={app.id}

@@ -10,6 +10,8 @@ import {
   LinkedEntity,
 } from "./types";
 import { getRaw, setRaw } from "../../core/rawStorage";
+import { filterExactSeedRecords, DYNAMIC_RUNTIME_TIMESTAMP_FIELDS } from "../../core/legacySeed";
+import { LEGACY_COUNTDOWN_SEED_FINGERPRINTS } from "./legacySeedFingerprints";
 
 export const COUNTDOWN_STORAGE_KEY = "aio_countdown_data_v1";
 export const CALENDAR_STORAGE_KEY = "aio_calendar_data_v1";
@@ -113,202 +115,9 @@ const pastDays = (d: number) => {
   return dt.toISOString();
 };
 
-export const INITIAL_COUNTDOWNS: CountdownItem[] = [
-  {
-    id: "cd-1",
-    title: "Peluncuran Produk Enterprise Suite",
-    description: "Rilis versi 3.0 ke pasar enterprise dengan arsitektur multi-tenant.",
-    targetAt: inDays(14, 4, 30),
-    targetType: "exact_time",
-    direction: "count_down",
-    categoryId: "cat-proyek",
-    tags: ["Launch", "Milestone"],
-    pinned: true,
-    status: "Active",
-    coverImage: {
-      id: "cov-1",
-      countdownId: "cd-1",
-      name: "Product Launch Cover",
-      type: "image",
-      url: "https://images.unsplash.com/photo-1451187580459-43490279c0fa?auto=format&fit=crop&w=1200&q=80",
-      createdAt: now.toISOString(),
-    },
-    linkedEntity: {
-      entityType: "milestone",
-      entityId: "ms-q3-release",
-      entityTitle: "Milestone Q3 Release Audit",
-      isBroken: false,
-    },
-    reminders: [
-      { id: "rem-1", countdownId: "cd-1", triggerOffset: "P7D", triggerAt: inDays(7), status: "pending" },
-      { id: "rem-2", countdownId: "cd-1", triggerOffset: "P1D", triggerAt: inDays(1), status: "pending" },
-      { id: "rem-3", countdownId: "cd-1", triggerOffset: "PT1H", triggerAt: inDays(14, 3, 30), status: "pending" },
-    ],
-    createdAt: pastDays(10),
-    updatedAt: pastDays(1),
-  },
-  {
-    id: "cd-2",
-    title: "Pernikahan Dhia & Partner",
-    description: "Akad nikah dan resepsi kebersamaan keluarga besar di Grand Ballroom.",
-    targetAt: inDays(45, 9, 0),
-    targetType: "exact_time",
-    direction: "count_down",
-    categoryId: "cat-event",
-    tags: ["Anniversary", "Urgent"],
-    pinned: true,
-    status: "Active",
-    coverImage: {
-      id: "cov-2",
-      countdownId: "cd-2",
-      name: "Wedding Flowers",
-      type: "image",
-      url: "https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=1200&q=80",
-      createdAt: now.toISOString(),
-    },
-    linkedEntity: {
-      entityType: "event",
-      entityId: "evt-dhia-wedding",
-      entityTitle: "Akad & Resepsi Pernikahan",
-      isBroken: false,
-    },
-    reminders: [
-      { id: "rem-4", countdownId: "cd-2", triggerOffset: "P30D", triggerAt: inDays(15), status: "pending" },
-      { id: "rem-5", countdownId: "cd-2", triggerOffset: "P7D", triggerAt: inDays(38), status: "pending" },
-    ],
-    createdAt: pastDays(30),
-    updatedAt: pastDays(2),
-  },
-  {
-    id: "cd-3",
-    title: "Audit Tahunan Sertifikasi ISO 27001",
-    description: "Pemeriksaan compliance keamanan data dan kerahasiaan sistem.",
-    targetAt: inDays(4, 8, 0),
-    targetType: "exact_time",
-    direction: "count_down",
-    categoryId: "cat-kerja",
-    tags: ["Urgent", "Milestone"],
-    pinned: true,
-    status: "Active",
-    coverImage: {
-      id: "cov-3",
-      countdownId: "cd-3",
-      name: "Security Audit",
-      type: "image",
-      url: "https://images.unsplash.com/photo-1563986768609-322da13575f3?auto=format&fit=crop&w=1200&q=80",
-      createdAt: now.toISOString(),
-    },
-    reminders: [
-      { id: "rem-6", countdownId: "cd-3", triggerOffset: "P3D", triggerAt: inDays(1), status: "pending" },
-      { id: "rem-7", countdownId: "cd-3", triggerOffset: "PT2H", triggerAt: inDays(4, 6, 0), status: "pending" },
-    ],
-    createdAt: pastDays(15),
-    updatedAt: pastDays(1),
-  },
-  {
-    id: "cd-4",
-    title: "Ulang Tahun Perusahaan ke-5",
-    description: "Townhall akbar dan pemberian penghargaan loyalitas karyawan.",
-    targetAt: inDays(62),
-    targetType: "all_day",
-    direction: "count_down",
-    categoryId: "cat-event",
-    tags: ["Anniversary"],
-    pinned: false,
-    status: "Active",
-    recurrence: {
-      type: "yearly",
-      interval: 1,
-    },
-    autoSwitchCountUp: true,
-    coverImage: {
-      id: "cov-4",
-      countdownId: "cd-4",
-      name: "Celebration",
-      type: "image",
-      url: "https://images.unsplash.com/photo-1513151233558-d860c5398176?auto=format&fit=crop&w=1200&q=80",
-      createdAt: now.toISOString(),
-    },
-    createdAt: pastDays(40),
-    updatedAt: pastDays(3),
-  },
-  {
-    id: "cd-5",
-    title: "120 Hari Bebas Kafein & Hidup Sehat",
-    description: "Menghitung durasi konsisten pola hidup sehat tanpa kafein.",
-    targetAt: pastDays(42),
-    targetType: "exact_time",
-    direction: "count_up",
-    categoryId: "cat-personal",
-    tags: ["Holiday"],
-    pinned: false,
-    status: "Active",
-    coverImage: {
-      id: "cov-5",
-      countdownId: "cd-5",
-      name: "Healthy Lifestyle",
-      type: "image",
-      url: "https://images.unsplash.com/photo-1506126613408-eca07ce68773?auto=format&fit=crop&w=1200&q=80",
-      createdAt: now.toISOString(),
-    },
-    createdAt: pastDays(42),
-    updatedAt: pastDays(5),
-  },
-  {
-    id: "cd-6",
-    title: "Penyerahan Laporan Keuangan Tengah Tahun",
-    description: "Finalisasi neraca dan laba rugi semester pertama.",
-    targetAt: pastDays(15),
-    targetType: "exact_time",
-    direction: "count_down",
-    categoryId: "cat-kerja",
-    tags: ["Milestone"],
-    pinned: false,
-    status: "Reached",
-    reachedAt: pastDays(15),
-    coverImage: {
-      id: "cov-6",
-      countdownId: "cd-6",
-      name: "Finance Report",
-      type: "image",
-      url: "https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&fit=crop&w=1200&q=80",
-      createdAt: now.toISOString(),
-    },
-    createdAt: pastDays(60),
-    updatedAt: pastDays(15),
-  },
-];
+export const INITIAL_COUNTDOWNS: CountdownItem[] = [];
 
-export const INITIAL_ACTIVITIES: Activity[] = [
-  {
-    id: "act-1",
-    countdownId: "cd-1",
-    type: "created",
-    description: "Membuat countdown 'Peluncuran Produk Enterprise Suite'",
-    createdAt: pastDays(10),
-  },
-  {
-    id: "act-2",
-    countdownId: "cd-1",
-    type: "linked_entity",
-    description: "Menautkan ke Milestone 'Milestone Q3 Release Audit'",
-    createdAt: pastDays(9),
-  },
-  {
-    id: "act-3",
-    countdownId: "cd-2",
-    type: "created",
-    description: "Membuat countdown 'Pernikahan Dhia & Partner'",
-    createdAt: pastDays(30),
-  },
-  {
-    id: "act-4",
-    countdownId: "cd-6",
-    type: "reached",
-    description: "Target waktu tercapai dan status berubah menjadi Reached",
-    createdAt: pastDays(15),
-  },
-];
+export const INITIAL_ACTIVITIES: Activity[] = [];
 
 interface CountdownState {
   countdowns: CountdownItem[];
@@ -325,10 +134,10 @@ export function useCountdownStore() {
         const parsed = JSON.parse(saved);
         if (parsed.countdowns && Array.isArray(parsed.countdowns)) {
           return {
-            countdowns: parsed.countdowns,
+            countdowns: filterExactSeedRecords(parsed.countdowns, LEGACY_COUNTDOWN_SEED_FINGERPRINTS.countdowns, DYNAMIC_RUNTIME_TIMESTAMP_FIELDS),
             categories: parsed.categories || DEFAULT_CATEGORIES,
             tags: parsed.tags || DEFAULT_TAGS,
-            activities: parsed.activities || INITIAL_ACTIVITIES,
+            activities: filterExactSeedRecords(Array.isArray(parsed.activities) ? parsed.activities : [], LEGACY_COUNTDOWN_SEED_FINGERPRINTS.activities, DYNAMIC_RUNTIME_TIMESTAMP_FIELDS),
           };
         }
       }

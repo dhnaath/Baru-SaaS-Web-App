@@ -1,4 +1,6 @@
 import React, { useState, useEffect, useMemo } from "react";
+import { loadSanitizedLocalCollection } from "@/core/legacySeed";
+import { LEGACY_CREATIVE_WORKSPACE_SEED_FINGERPRINTS } from "../legacySeedFingerprints";
 import {
   Camera,
   Plus,
@@ -29,94 +31,10 @@ export interface PhotoAsset {
   tags: string[];
 }
 
-const INITIAL_PHOTOS: PhotoAsset[] = [
-  {
-    id: "photo-1",
-    title: "Inspeksi Pabrik Manufaktur & Jalur Logistik",
-    client: "PT Indo Surya Logistik",
-    album: "Site Visit",
-    url: "https://images.unsplash.com/photo-1581091226825-a6a2a5aee158?auto=format&fit=crop&w=1200&q=80",
-    date: "18 Sep 2026",
-    location: "Kawasan Industri Gresik, Jawa Timur",
-    photographer: "Bima Santoso (Lead Auditor)",
-    resolution: "4200 × 2800 (Full HD)",
-    tags: ["Manufaktur", "Audit", "Pabrik", "IoT"],
-  },
-  {
-    id: "photo-2",
-    title: "Diskusi Strategis Dewan Direksi & Komite Audit",
-    client: "Bank Mitra Niaga Syariah",
-    album: "Corporate",
-    url: "https://images.unsplash.com/photo-1556761175-5973dc0f32e7?auto=format&fit=crop&w=1200&q=80",
-    date: "15 Sep 2026",
-    location: "Sudirman Central Business District, Jakarta",
-    photographer: "Studio Citra Prima",
-    resolution: "5120 × 3413 (4K Ultra)",
-    tags: ["Boardroom", "Executive", "Rapat", "Governance"],
-  },
-  {
-    id: "photo-3",
-    title: "Audit Tata Letak & Customer Journey Gerai Flagship",
-    client: "Retail Nusantara Mandiri",
-    album: "Retail",
-    url: "https://images.unsplash.com/photo-1441986300917-64674bd600d8?auto=format&fit=crop&w=1200&q=80",
-    date: "12 Sep 2026",
-    location: "Grand Indonesia Mall, Jakarta Pusat",
-    photographer: "Rian Hidayat",
-    resolution: "3840 × 2560 (4K)",
-    tags: ["Retail", "Store Design", "Point of Sale", "Visual"],
-  },
-  {
-    id: "photo-4",
-    title: "Dokumentasi Townhall & Peluncuran Inisiatif Digital",
-    client: "Samudra Maritim Lines",
-    album: "Event",
-    url: "https://images.unsplash.com/photo-1511578314322-379afb476865?auto=format&fit=crop&w=1200&q=80",
-    date: "10 Sep 2026",
-    location: "Grand Ballroom Hotel Indonesia Kempinski",
-    photographer: "Media All in One Advisory",
-    resolution: "4500 × 3000",
-    tags: ["Townhall", "Keynote", "Culture", "Digital Launch"],
-  },
-  {
-    id: "photo-5",
-    title: "Survei Arsitektur Gedung Ramah Lingkungan (Green Building)",
-    client: "Eco Property Landcorp",
-    album: "Arsitektur",
-    url: "https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=1200&q=80",
-    date: "05 Sep 2026",
-    location: "Kuningan Smart District, Jakarta Selatan",
-    photographer: "ArchiLens Drone Team",
-    resolution: "6000 × 4000 (RAW Ultra)",
-    tags: ["Arsitektur", "Facade", "ESG", "Sustainability"],
-  },
-  {
-    id: "photo-6",
-    title: "Sesi Kolaborasi Desain & Testing Prototipe UX",
-    client: "Fintech Maju Sejahtera",
-    album: "Corporate",
-    url: "https://images.unsplash.com/photo-1531482615713-2afd69097998?auto=format&fit=crop&w=1200&q=80",
-    date: "01 Sep 2026",
-    location: "All in One Advisory Innovation Lab",
-    photographer: "Dewi Lestari",
-    resolution: "4000 × 2667",
-    tags: ["Workshop", "UX Lab", "Agile", "Teamwork"],
-  },
-];
+const INITIAL_PHOTOS: PhotoAsset[] = [];
 
 export function PhotographyView() {
-  const [photos, setPhotos] = useState<PhotoAsset[]>(() => {
-    try {
-      const saved = localStorage.getItem("aio_photography_assets_v1");
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
-      }
-    } catch {
-      // fallback
-    }
-    return INITIAL_PHOTOS;
-  });
+  const [photos, setPhotos] = useState<PhotoAsset[]>(() => loadSanitizedLocalCollection<PhotoAsset>("aio_photography_assets_v1", LEGACY_CREATIVE_WORKSPACE_SEED_FINGERPRINTS.photos));
 
   const [activePhoto, setActivePhoto] = useState<PhotoAsset | null>(null);
   const [searchQuery, setSearchQuery] = useState("");

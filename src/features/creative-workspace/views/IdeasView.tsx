@@ -1,4 +1,6 @@
 import React, { useState, useEffect, useMemo, useRef } from "react";
+import { loadSanitizedLocalCollection } from "@/core/legacySeed";
+import { LEGACY_CREATIVE_WORKSPACE_SEED_FINGERPRINTS } from "../legacySeedFingerprints";
 import {
   Lightbulb,
   Plus,
@@ -78,116 +80,12 @@ const CATEGORIES: IdeaCategory[] = [
   "Finansial & Investasi",
 ];
 
-const INITIAL_IDEAS: IdeaItem[] = [
-  {
-    id: "idea-1",
-    title: "Audit Kesiapan Digital Otomatis untuk Klien Korporasi",
-    description:
-      "Alat penilaian mandiri berbasis web yang menghasilkan kartu skor instan dan rekomendasi roadmap transformasi digital.",
-    category: "Produk & Layanan",
-    stage: "Siap Eksekusi",
-    impact: "Tinggi",
-    effort: "Sedang",
-    votes: 24,
-    isStarred: true,
-    tags: ["Assessment", "Digital", "LeadGen"],
-    checklist: [
-      { id: "c1", text: "Definisikan 20 parameter audit maturitas", done: true },
-      { id: "c2", text: "Desain template laporan PDF otomatis", done: true },
-      { id: "c3", text: "Pilot project dengan 3 klien eksisting", done: false },
-    ],
-    notes: "Potensi menghasilkan 5-10 proposal engagement konsultansi baru per kuartal.",
-    createdAt: "2026-02-20",
-    updatedAt: "2026-03-02",
-  },
-  {
-    id: "idea-2",
-    title: "Template Notion & Dashboard Eksekutif Kustom",
-    description:
-      "Paket template operasi manajemen siap pakai untuk CEO & founder UKM yang mencari sistem pelaporan terstruktur.",
-    category: "Strategi Bisnis",
-    stage: "Prototipe / Eksperimen",
-    impact: "Sedang",
-    effort: "Mudah",
-    votes: 18,
-    isStarred: true,
-    tags: ["Notion", "SME", "Revenue"],
-    checklist: [
-      { id: "c4", text: "Strukturkan modul keuangan dan KPI", done: true },
-      { id: "c5", text: "Video panduan setup 10 menit", done: false },
-    ],
-    notes: "Dapat dijual sebagai produk digital atau disertakan dalam retainer onboarding.",
-    createdAt: "2026-02-25",
-    updatedAt: "2026-03-01",
-  },
-  {
-    id: "idea-3",
-    title: "Sistem Otomasi Ekstraksi Notulen Rapat Klien ke Trello",
-    description:
-      "Integrasi webhook yang secara otomatis mendeteksi butir aksi (action items) dari catatan rapat dan memasukkannya ke papan kerja.",
-    category: "Efisiensi Operasional",
-    stage: "Riset & Validasi",
-    impact: "Tinggi",
-    effort: "Sedang",
-    votes: 15,
-    isStarred: false,
-    tags: ["Automation", "Productivity"],
-    checklist: [
-      { id: "c6", text: "Riset regex atau parser teks terstruktur", done: true },
-      { id: "c7", text: "Uji coba format webhook Trello & Notion", done: false },
-    ],
-    createdAt: "2026-02-28",
-    updatedAt: "2026-02-28",
-  },
-  {
-    id: "idea-4",
-    title: "Seri Masterclass: Restrukturisasi Finansial Krisis",
-    description:
-      "Program workshop intensif 2 hari untuk CFO dan pemilik bisnis mengenai strategi arus kas dan efisiensi biaya.",
-    category: "Pemasaran & Konten",
-    stage: "Brainstorming",
-    impact: "Sedang",
-    effort: "Kompleks",
-    votes: 9,
-    isStarred: false,
-    tags: ["Workshop", "Finance", "Branding"],
-    checklist: [{ id: "c8", text: "Survei kebutuhan topik ke 20 prospek", done: false }],
-    createdAt: "2026-03-01",
-    updatedAt: "2026-03-01",
-  },
-  {
-    id: "idea-5",
-    title: "Basis Pengetahuan Solusi Industri Manufaktur",
-    description:
-      "Kompilasi studi kasus, benchmark biaya, dan panduan audit keselamatan kerja khusus sektor perakitan dan logistik.",
-    category: "R&D & Teknologi",
-    stage: "Selesai / Terwujud",
-    impact: "Tinggi",
-    effort: "Sedang",
-    votes: 31,
-    isStarred: true,
-    tags: ["Manufacture", "CaseStudy"],
-    checklist: [
-      { id: "c9", text: "Kumpulkan 10 studi kasus historis", done: true },
-      { id: "c10", text: "Validasi kalkulasi ROI", done: true },
-    ],
-    createdAt: "2026-01-15",
-    updatedAt: "2026-02-18",
-  },
-];
+const INITIAL_IDEAS: IdeaItem[] = [];
 
 const STORAGE_KEY = "wira_ideas_lab_v2";
 
 export function IdeasView() {
-  const [ideas, setIdeas] = useState<IdeaItem[]>(() => {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      if (saved) return JSON.parse(saved);
-    } catch {
-      // ignore
-    }
-    return INITIAL_IDEAS;
-  });
+  const [ideas, setIdeas] = useState<IdeaItem[]>(() => loadSanitizedLocalCollection<IdeaItem>(STORAGE_KEY, LEGACY_CREATIVE_WORKSPACE_SEED_FINGERPRINTS.ideas));
 
   const [viewMode, setViewMode] = useState<"grid" | "kanban" | "matrix">("grid");
   const [searchQuery, setSearchQuery] = useState("");

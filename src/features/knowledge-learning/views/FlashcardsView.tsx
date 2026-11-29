@@ -1,4 +1,6 @@
 import React, { useState, useEffect, useMemo } from "react";
+import { loadSanitizedLocalCollection } from "@/core/legacySeed";
+import { LEGACY_KNOWLEDGE_LEARNING_SEED_FINGERPRINTS } from "../legacySeedFingerprints";
 import {
   Layers,
   Plus,
@@ -36,143 +38,10 @@ export interface FlashcardDeck {
   cards: Flashcard[];
 }
 
-const DEFAULT_DECKS: FlashcardDeck[] = [
-  {
-    id: "deck_1",
-    title: "System Design & Architecture",
-    description: "Core distributed systems concepts, CAP theorem, and caching strategies.",
-    category: "Software Engineering",
-    color: "from-indigo-600 to-blue-700",
-    cards: [
-      {
-        id: "c1",
-        front: "What is the CAP Theorem?",
-        back: "In a distributed computer system, it is impossible to simultaneously provide more than two out of three guarantees: Consistency (every read receives the most recent write), Availability (every request receives a non-error response), and Partition tolerance (the system continues to operate despite network partition).",
-        hint: "Pick two: Consistency, Availability, Partition Tolerance.",
-        tags: ["Distributed Systems", "Core"],
-        status: "mastered",
-        reviewCount: 4,
-        lastReviewed: "2026-09-18",
-      },
-      {
-        id: "c2",
-        front: "Explain Consistent Hashing and its main benefit.",
-        back: "Consistent Hashing is a distributed hashing scheme that operates independently of the number of servers. When a hash table is resized (node added or removed), only k/n keys need to be remapped on average, minimizing cache churn across distributed clusters.",
-        hint: "Virtual nodes on a hash ring.",
-        tags: ["Hashing", "Caching"],
-        status: "mastered",
-        reviewCount: 3,
-        lastReviewed: "2026-09-18",
-      },
-      {
-        id: "c3",
-        front: "What is the difference between Cache-Aside and Write-Through?",
-        back: "Cache-Aside: The application reads from cache; on miss, reads from DB and writes to cache. Application writes directly to DB and invalidates cache.\nWrite-Through: The application treats cache as main data store; cache synchronously updates DB before acknowledging the write.",
-        hint: "Who updates the DB first?",
-        tags: ["Caching", "Database"],
-        status: "learning",
-        reviewCount: 2,
-        lastReviewed: "2026-09-17",
-      },
-      {
-        id: "c4",
-        front: "Explain the Raft Consensus Algorithm in simple terms.",
-        back: "Raft achieves consensus via leader election, log replication, and safety. A single elected leader manages the replicated log, accepts client commands, replicates them to follower nodes, and tells followers when it is safe to commit.",
-        hint: "Leader, Followers, and Candidate states.",
-        tags: ["Consensus", "Distributed"],
-        status: "new",
-        reviewCount: 0,
-      },
-    ],
-  },
-  {
-    id: "deck_2",
-    title: "Financial Accounting & Valuation Ratios",
-    description: "Key multiples, financial statement metrics, and cash flow formulas.",
-    category: "Finance & Investment",
-    color: "from-emerald-600 to-teal-700",
-    cards: [
-      {
-        id: "c201",
-        front: "Formula for DuPont Analysis (3-Step Return on Equity)?",
-        back: "ROE = (Net Profit Margin) × (Asset Turnover) × (Financial Leverage Ratio)\n= (Net Income / Revenue) × (Revenue / Total Assets) × (Total Assets / Shareholders' Equity)",
-        hint: "Profitability × Efficiency × Leverage",
-        tags: ["DuPont", "ROE"],
-        status: "mastered",
-        reviewCount: 5,
-        lastReviewed: "2026-09-19",
-      },
-      {
-        id: "c202",
-        front: "How do you calculate Free Cash Flow to Firm (FCFF) from CFO?",
-        back: "FCFF = Cash Flow from Operations (CFO) + [Interest Expense × (1 - Tax Rate)] - Capital Expenditures (CapEx)",
-        hint: "Adjust operating cash flow for after-tax debt interest and necessary CapEx.",
-        tags: ["Cash Flow", "Valuation"],
-        status: "learning",
-        reviewCount: 2,
-        lastReviewed: "2026-09-16",
-      },
-      {
-        id: "c203",
-        front: "What does Enterprise Value (EV) represent, and what is its formula?",
-        back: "EV measures the total value of a company's core business operations available to all capital providers.\nFormula: EV = Market Cap + Total Debt + Preferred Stock + Minority Interest - Cash and Cash Equivalents.",
-        hint: "Equity + Net Debt",
-        tags: ["Enterprise Value", "Multiples"],
-        status: "learning",
-        reviewCount: 2,
-        lastReviewed: "2026-09-17",
-      },
-    ],
-  },
-  {
-    id: "deck_3",
-    title: "Advanced English Idioms & Nuance",
-    description: "Sophisticated expressions for executive presentations and writing.",
-    category: "Languages & Communication",
-    color: "from-rose-600 to-pink-700",
-    cards: [
-      {
-        id: "c301",
-        front: "To kick something into the long grass",
-        back: "To deliberately delay, shelve, or postpone dealing with an awkward or difficult problem so that people eventually forget about it.",
-        hint: "British political idiom about delaying action.",
-        tags: ["Idioms", "Business"],
-        status: "mastered",
-        reviewCount: 3,
-        lastReviewed: "2026-09-15",
-      },
-      {
-        id: "c302",
-        front: "Quid pro quo",
-        back: "A Latin term meaning 'something for something' — an arrangement where one favor or advantage is granted in return for something of equal value.",
-        hint: "Reciprocal exchange.",
-        tags: ["Latinate", "Negotiation"],
-        status: "mastered",
-        reviewCount: 4,
-        lastReviewed: "2026-09-19",
-      },
-      {
-        id: "c303",
-        front: "To pass the buck",
-        back: "To shift the responsibility or blame for something onto someone else rather than accepting accountability.",
-        hint: "Opposite of 'The buck stops here'.",
-        tags: ["Management", "Phrases"],
-        status: "new",
-        reviewCount: 0,
-      },
-    ],
-  },
-];
+const DEFAULT_DECKS: FlashcardDeck[] = [];
 
 export function FlashcardsView() {
-  const [decks, setDecks] = useState<FlashcardDeck[]>(() => {
-    try {
-      const saved = localStorage.getItem("client_os_flashcards_data");
-      return saved ? JSON.parse(saved) : DEFAULT_DECKS;
-    } catch {
-      return DEFAULT_DECKS;
-    }
-  });
+  const [decks, setDecks] = useState<FlashcardDeck[]>(() => loadSanitizedLocalCollection<FlashcardDeck>("client_os_flashcards_data", LEGACY_KNOWLEDGE_LEARNING_SEED_FINGERPRINTS.decks));
 
   const [selectedDeckId, setSelectedDeckId] = useState<string>(() => {
     return decks[0]?.id || "deck_1";

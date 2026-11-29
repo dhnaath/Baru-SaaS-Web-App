@@ -19,6 +19,7 @@ import {
   getComponentCategoryIcon,
   type MBACardCategoryGroup,
 } from "@/components/common/MBACard";
+import { ModuleCardCornerBracket } from "@/components/common/ModuleCardCornerBracket";
 import { LauncherPageProvider } from "@/hooks/useCardPageMover";
 import { useFavorites } from "@/hooks/useFavorites";
 import {
@@ -76,15 +77,16 @@ export function HierarchyDirectoryPage() {
           </h1>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4.5 sm:gap-5">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4.5 sm:gap-5">
           {pages.map((page) => {
             const PageIcon = page.icon;
             const gradient = pickCardGradient(page.id);
             return (
               <div
                 key={page.id}
-                className="w-full min-h-[280px] rounded-[28px] border border-border bg-card p-5 shadow-xs hover:shadow-md transition-shadow flex flex-col justify-between gap-4 group"
+                className="relative overflow-hidden w-full min-h-[280px] rounded-[28px] rounded-tr-[11px] border border-border bg-card p-5 shadow-xs hover:shadow-md transition-shadow flex flex-col justify-between gap-4 group"
               >
+                <ModuleCardCornerBracket />
                 <div className="flex flex-col flex-1">
                   <Link
                     to={"/$pageSlug" as any}
@@ -221,7 +223,7 @@ export function HierarchyWorkspaceView({
         </div>
 
         {/* Grid Kategori bergaya kartu asli (MBACard aesthetic) */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4.5 sm:gap-5">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4.5 sm:gap-5">
           {page.categories.map((cat) => {
             const CatIcon = cat.icon;
             const gradient = pickCardGradient(`${page.slug}-${cat.slug}`);
@@ -229,8 +231,9 @@ export function HierarchyWorkspaceView({
             return (
               <div
                 key={cat.id}
-                className="w-full min-h-[280px] rounded-[28px] border border-border bg-card p-5 shadow-xs hover:shadow-md transition-shadow flex flex-col justify-between gap-4 group"
+                className="relative overflow-hidden w-full min-h-[280px] rounded-[28px] rounded-tr-[11px] border border-border bg-card p-5 shadow-xs hover:shadow-md transition-shadow flex flex-col justify-between gap-4 group"
               >
+                <ModuleCardCornerBracket />
                 <div className="flex flex-col flex-1">
                   <Link
                     to={"/$pageSlug/$categorySlug" as any}
@@ -425,7 +428,7 @@ export function HierarchyCategoryPage({
             </h1>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4.5 sm:gap-5">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4.5 sm:gap-5">
             {category.modules.map((mod) => {
               const moduleTarget = `${mod.routePath}/${mod.defaultComponentKey}`;
               const categoryGroups = buildModuleFunnelCategoryGroups(mod);

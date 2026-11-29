@@ -1,6 +1,8 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { createWorkspaceStorage } from "../../core/persistStorage";
+import { filterExactSeedRecords } from "../../core/legacySeed";
+import { LEGACY_FORMS_SEED_FINGERPRINTS } from "./legacySeedFingerprints";
 import {
   Form,
   FormField,
@@ -37,122 +39,16 @@ interface FormStore {
   retryActionMapping: (responseId: string) => void;
 }
 
-const INITIAL_FORMS: Form[] = [
-  {
-    id: "form-bug-report",
-    title: "Bug & Incident Report Form",
-    description: "Submit issues directly into Task Manager (#01) triage queue with reproduction details.",
-    status: "published",
-    accessType: "authenticated",
-    createdAt: "2026-09-15T08:00:00Z",
-    fields: [
-      { id: "f-1", formId: "form-bug-report", label: "Issue Title", type: "short_text", isRequired: true, order: 1, placeholder: "Brief summary of the issue" },
-      { id: "f-2", formId: "form-bug-report", label: "Affected App Component", type: "dropdown", isRequired: true, order: 2, options: ["Task Manager", "Deliverables", "Database", "Calendar", "Other"] },
-      { id: "f-3", formId: "form-bug-report", label: "Severity Level", type: "single_choice", isRequired: true, order: 3, options: ["Low", "Medium", "High", "Critical"] },
-      { id: "f-4", formId: "form-bug-report", label: "Reproduction Steps", type: "long_text", isRequired: true, order: 4, placeholder: "1. Click X, 2. Open Y..." },
-      { id: "f-5", formId: "form-bug-report", label: "Server Error Logs / Screenshot URL", type: "short_text", isRequired: false, order: 5, placeholder: "https://..." },
-    ],
-    conditionalRules: [
-      {
-        id: "c-1",
-        formId: "form-bug-report",
-        targetFieldId: "f-5",
-        condition: { dependsOnFieldId: "f-3", operator: "equals", value: "Critical" },
-        action: "require",
-      },
-    ],
-    actionMappings: [
-      {
-        id: "am-1",
-        formId: "form-bug-report",
-        targetApp: "task_manager",
-        targetEntityType: "task",
-        fieldMappings: [
-          { sourceFieldId: "f-1", targetField: "title" },
-          { sourceFieldId: "f-4", targetField: "description" },
-          { sourceFieldId: "f-3", targetField: "priority" },
-        ],
-      },
-    ],
-  },
-  {
-    id: "form-client-feedback",
-    title: "Client Deliverable Satisfaction Survey",
-    description: "Post-delivery review questionnaire measuring stakeholder satisfaction.",
-    status: "published",
-    accessType: "public",
-    createdAt: "2026-09-18T10:00:00Z",
-    fields: [
-      { id: "cf-1", formId: "form-client-feedback", label: "Client Organization", type: "short_text", isRequired: true, order: 1 },
-      { id: "cf-2", formId: "form-client-feedback", label: "Overall Quality Rating (1-5)", type: "rating", isRequired: true, order: 2 },
-      { id: "cf-3", formId: "form-client-feedback", label: "Did the deliverable meet all DoD requirements?", type: "single_choice", isRequired: true, order: 3, options: ["Yes fully", "Partially", "No"] },
-      { id: "cf-4", formId: "form-client-feedback", label: "Detailed Feedback & Suggestions", type: "long_text", isRequired: false, order: 4 },
-    ],
-    conditionalRules: [],
-    actionMappings: [
-      {
-        id: "am-2",
-        formId: "form-client-feedback",
-        targetApp: "database",
-        targetEntityType: "record",
-        fieldMappings: [
-          { sourceFieldId: "cf-1", targetField: "Organization" },
-          { sourceFieldId: "cf-2", targetField: "Rating" },
-        ],
-      },
-    ],
-  },
-];
+const INITIAL_FORMS: Form[] = [];
 
-const INITIAL_RESPONSES: FormResponse[] = [
-  {
-    id: "resp-01",
-    formId: "form-bug-report",
-    submittedBy: "Dhia Ramadhan",
-    submittedAt: "2026-09-21T11:20:00Z",
-    status: "processed",
-    answers: [
-      { responseId: "resp-01", fieldId: "f-1", value: "Safari Date Picker NaN in Timeline" },
-      { responseId: "resp-01", fieldId: "f-2", value: "Calendar" },
-      { responseId: "resp-01", fieldId: "f-3", value: "High" },
-      { responseId: "resp-01", fieldId: "f-4", value: "Opening date selector on iOS Safari causes invalid date display." },
-    ],
-  },
-  {
-    id: "resp-02",
-    formId: "form-bug-report",
-    submittedBy: "External Tester",
-    submittedAt: "2026-09-22T14:40:00Z",
-    status: "failed",
-    failureReason: "Target field 'priority' failed validation in Task Manager (schema mismatch).",
-    answers: [
-      { responseId: "resp-02", fieldId: "f-1", value: "Export button unresponsive on Firefox" },
-      { responseId: "resp-02", fieldId: "f-2", value: "Deliverables" },
-      { responseId: "resp-02", fieldId: "f-3", value: "Critical" },
-      { responseId: "resp-02", fieldId: "f-4", value: "PDF export modal does not trigger download dialog." },
-    ],
-  },
-  {
-    id: "resp-03",
-    formId: "form-client-feedback",
-    submittedBy: "Bank Mandiri PMO",
-    submittedAt: "2026-09-23T09:15:00Z",
-    status: "processed",
-    answers: [
-      { responseId: "resp-03", fieldId: "cf-1", value: "Bank Mandiri" },
-      { responseId: "resp-03", fieldId: "cf-2", value: 5 },
-      { responseId: "resp-03", fieldId: "cf-3", value: "Yes fully" },
-      { responseId: "resp-03", fieldId: "cf-4", value: "Excellent security controls documentation and adherence to schedule." },
-    ],
-  },
-];
+const INITIAL_RESPONSES: FormResponse[] = [];
 
 export const useFormStore = create<FormStore>()(
   persist(
     (set, get) => ({
       forms: INITIAL_FORMS,
       responses: INITIAL_RESPONSES,
-      selectedFormId: "form-bug-report",
+      selectedFormId: null,
 
       setSelectedFormId: (id) => set({ selectedFormId: id }),
 
@@ -308,6 +204,18 @@ export const useFormStore = create<FormStore>()(
     {
       name: "ecosystem-forms-storage",
       storage: createWorkspaceStorage(),
+      version: 1,
+      migrate: (persistedState: unknown) => {
+        const state = (persistedState || {}) as Partial<FormStore>;
+        const nextForms = filterExactSeedRecords(Array.isArray(state.forms) ? state.forms : [], LEGACY_FORMS_SEED_FINGERPRINTS.forms);
+        const hasSelected = nextForms.some((f) => f.id === state.selectedFormId);
+        return {
+          ...state,
+          forms: nextForms,
+          responses: filterExactSeedRecords(Array.isArray(state.responses) ? state.responses : [], LEGACY_FORMS_SEED_FINGERPRINTS.responses),
+          selectedFormId: hasSelected ? (state.selectedFormId ?? null) : null,
+        } as FormStore;
+      },
     }
   )
 );

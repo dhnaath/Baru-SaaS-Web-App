@@ -1,4 +1,5 @@
 import { ShellHeader } from "@/app/shell-header";
+import { getCurrentSession } from "@/core/session";
 import React, { useState, useEffect, useMemo } from "react";
 import {
   Timer,
@@ -480,11 +481,19 @@ export function TimeTrackerApp() {
               </div>
               <button
                 onClick={() => {
+                  const session = getCurrentSession();
+                  const now = new Date();
+                  const day = now.getDay();
+                  const diffToMon = (day + 6) % 7;
+                  const weekStart = new Date(now);
+                  weekStart.setDate(now.getDate() - diffToMon);
+                  const weekEnd = new Date(weekStart);
+                  weekEnd.setDate(weekStart.getDate() + 6);
                   const id = createWeeklyTimesheet(
-                    "usr-01",
-                    "Bambang Pamungkas",
-                    "2026-09-18",
-                    "2026-09-24"
+                    session?.userId || "usr-local",
+                    session?.name || "Pengguna",
+                    weekStart.toISOString().slice(0, 10),
+                    weekEnd.toISOString().slice(0, 10)
                   );
                   submitTimesheet(id);
                   showToast("Timesheet mingguan berhasil di-compile & disubmit!");

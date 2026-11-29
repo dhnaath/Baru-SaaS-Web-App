@@ -754,7 +754,7 @@ export function PersonalLifePage({ isEmbedded: _isEmbedded = false }: { isEmbedd
         </div>
 
         {/* Applications Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4.5 sm:gap-5">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4.5 sm:gap-5">
           {filteredApps.map((app) => (
             <MBACard
               key={app.id}

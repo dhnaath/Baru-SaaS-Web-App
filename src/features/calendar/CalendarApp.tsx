@@ -813,9 +813,27 @@ export function CalendarApp() {
         {/* VIEW 5: SCHEDULE BY PERSON (§9) */}
         {viewMode === "person" && (
           <div className="flex-1 overflow-x-auto p-6 flex gap-4">
-            {["Partner Eksekutif", "Senior Auditor Budi", "Konsultan Hukum", "Dewan Direksi Klien"].map((personName) => {
+            {(() => {
+              const uniquePeople = Array.from(
+                new Set(
+                  filteredEvents.flatMap((ev) =>
+                    ev.participants.map((p) => p.name.trim()).filter(Boolean)
+                  )
+                )
+              );
+              if (uniquePeople.length === 0) {
+                return (
+                  <div className="w-full flex flex-col items-center justify-center text-center py-12 px-4 border border-dashed border-border rounded-xl bg-card/50">
+                    <p className="text-sm font-semibold text-foreground">Belum ada peserta terjadwal</p>
+                    <p className="text-xs text-muted-foreground mt-1 max-w-md">
+                      Tambahkan agenda dengan peserta untuk melihat pembagian jadwal per orang. Data tersimpan lokal di browser ini.
+                    </p>
+                  </div>
+                );
+              }
+              return uniquePeople.map((personName) => {
               const personEvents = filteredEvents.filter((ev) =>
-                ev.participants.some((p) => p.name.toLowerCase().includes(personName.toLowerCase()))
+                ev.participants.some((p) => p.name.toLowerCase() === personName.toLowerCase())
               );
 
               return (
@@ -854,7 +872,8 @@ export function CalendarApp() {
                   </div>
                 </div>
               );
-            })}
+              });
+            })()}
           </div>
         )}
 

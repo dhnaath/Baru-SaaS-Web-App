@@ -13,6 +13,7 @@ import {
 import { useWorkflowStore } from "./store";
 import { useShellSections } from "@/app/shell-sections";
 import { ShellHeader } from "@/app/shell-header";
+import { getCurrentSession } from "@/core/session";
 
 type ViewTab = "designer" | "instances" | "instance_detail" | "sla_breach" | "stats";
 
@@ -47,7 +48,7 @@ export function WorkflowManagerApp() {
   const [transLabel, setTransLabel] = useState("");
 
   // Advance modal/action
-  const [advanceActor, setAdvanceActor] = useState("Andi Pratama");
+  const [advanceActor, setAdvanceActor] = useState(() => getCurrentSession()?.name || "Pengguna");
   const [advanceNote, setAdvanceNote] = useState("");
   const [transitionError, setTransitionError] = useState<string | null>(null);
 
@@ -63,7 +64,7 @@ export function WorkflowManagerApp() {
 
   // SLA Breach Detection: instance time in current stage > stage.slaHours
   const breachedInstances = useMemo(() => {
-    const now = new Date("2026-09-24T12:00:00Z").getTime();
+    const now = Date.now();
     return instances.filter((inst) => {
       if (inst.status !== "active") return false;
       const def = definitions.find((d) => d.id === inst.workflowDefinitionId);

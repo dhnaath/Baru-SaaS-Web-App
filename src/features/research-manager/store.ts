@@ -9,110 +9,20 @@ import {
   ConfidenceLevel,
 } from "./types";
 import { getRaw, setRaw } from "../../core/rawStorage";
+import { filterExactSeedRecords, DYNAMIC_RUNTIME_TIMESTAMP_FIELDS } from "../../core/legacySeed";
+import { LEGACY_RESEARCH_SEED_FINGERPRINTS } from "./legacySeedFingerprints";
 
 const STORAGE_KEY = "aio_research_manager_data_v1";
 
-const DEFAULT_QUESTIONS: ResearchQuestion[] = [
-  {
-    id: "q-1",
-    question: "Apakah valuasi DCF lebih akurat dari metode multiple untuk bisnis yang tumbuh cepat?",
-    context:
-      "Klien kami adalah perusahaan yang tumbuh cepat dengan histori laba pendek. Kami perlu mengevaluasi biaya vs akurasi antara DCF dan metode multiple.",
-    status: "answered",
-    parentQuestionId: null,
-    tags: ["DCF", "Multiple", "Cost-Benefit", "Valuasi"],
-    createdAt: new Date(Date.now() - 1000 * 60 * 60 * 24 * 45).toISOString(),
-    updatedAt: new Date(Date.now() - 1000 * 60 * 60 * 24 * 5).toISOString(),
-  },
-  {
-    id: "q-1-sub-1",
-    question: "Berapa perbandingan waktu dan biaya pengerjaan DCF vs metode multiple?",
-    context: "Sub-pertanyaan untuk menganalisis beban kerja tim.",
-    status: "answered",
-    parentQuestionId: "q-1",
-    tags: ["Cost", "Effort"],
-    createdAt: new Date(Date.now() - 1000 * 60 * 60 * 24 * 40).toISOString(),
-    updatedAt: new Date(Date.now() - 1000 * 60 * 60 * 24 * 10).toISOString(),
-  },
-  {
-    id: "q-2",
-    question: "Bagaimana sensitivitas hasil valuasi terhadap perubahan WACC sebesar 1-2 poin persentase?",
-    context: "Evaluasi sensitivitas nilai terminal pada tiga skenario pertumbuhan.",
-    status: "in_progress",
-    parentQuestionId: null,
-    tags: ["WACC", "Sensitivitas", "Skenario"],
-    createdAt: new Date(Date.now() - 1000 * 60 * 60 * 24 * 12).toISOString(),
-    updatedAt: new Date(Date.now() - 1000 * 60 * 60 * 24 * 2).toISOString(),
-  },
-];
+const DEFAULT_QUESTIONS: ResearchQuestion[] = [];
 
-const DEFAULT_SOURCES: ResearchSource[] = [
-  {
-    id: "src-r-1",
-    researchQuestionId: "q-1",
-    type: "paper",
-    title: "Comparative Study of DCF vs Market Multiples for High-Growth Firms",
-    author: "Corporate Finance Research Group (MIT)",
-    url: "https://example.org/dcf-vs-multiples-2025",
-    publishedAt: "2025-08-15",
-    credibility: "high",
-    addedAt: new Date(Date.now() - 1000 * 60 * 60 * 24 * 35).toISOString(),
-  },
-  {
-    id: "src-r-2",
-    researchQuestionId: "q-1",
-    type: "article",
-    title: "Practitioner Notes: Effort and Cost of Rebuilding Valuation Models",
-    author: "Valuation Practitioner Blog",
-    credibility: "medium",
-    addedAt: new Date(Date.now() - 1000 * 60 * 60 * 24 * 30).toISOString(),
-  },
-];
+const DEFAULT_SOURCES: ResearchSource[] = [];
 
-const DEFAULT_EVIDENCES: ResearchEvidence[] = [
-  {
-    id: "ev-1",
-    sourceId: "src-r-1",
-    researchQuestionId: "q-1",
-    statement: "DCF menunjukkan deviasi 6% terhadap harga transaksi pada 1.200 kasus akuisisi perusahaan tumbuh cepat.",
-    supportType: "supports",
-    strength: "strong",
-    note: "Hasil studi pada 1.200 transaksi akuisisi di Asia Tenggara.",
-  },
-  {
-    id: "ev-2",
-    sourceId: "src-r-2",
-    researchQuestionId: "q-1",
-    statement: "Metode multiple membutuhkan verifikasi ulang atas kewajaran perusahaan pembanding yang dipilih.",
-    supportType: "supports",
-    strength: "moderate",
-    note: "Menambah overhead waktu review tim analis.",
-  },
-];
+const DEFAULT_EVIDENCES: ResearchEvidence[] = [];
 
-const DEFAULT_ANALYSES: ResearchAnalysis[] = [
-  {
-    id: "an-1",
-    researchQuestionId: "q-1",
-    content:
-      "Bukti dari paper MIT mengonfirmasi bahwa DCF dengan analisis sensitivitas lebih terkontrol untuk perusahaan tumbuh cepat. Metode multiple hanya direkomendasikan sebagai pembanding silang atau saat data pembanding sangat memadai.",
-    createdAt: new Date(Date.now() - 1000 * 60 * 60 * 24 * 10).toISOString(),
-    updatedAt: new Date(Date.now() - 1000 * 60 * 60 * 24 * 5).toISOString(),
-  },
-];
+const DEFAULT_ANALYSES: ResearchAnalysis[] = [];
 
-const DEFAULT_CONCLUSIONS: ResearchConclusion[] = [
-  {
-    id: "c-1",
-    researchQuestionId: "q-1",
-    statement:
-      "DCF dengan pembanding pasar sebagai uji silang lebih akurat dan dapat dipertanggungjawabkan untuk bisnis tumbuh cepat karena asumsi dapat ditelusuri dan diuji sensitivitasnya.",
-    confidence: "high",
-    basedOnEvidenceIds: ["ev-1", "ev-2"],
-    isFinal: true,
-    concludedAt: new Date(Date.now() - 1000 * 60 * 60 * 24 * 5).toISOString(),
-  },
-];
+const DEFAULT_CONCLUSIONS: ResearchConclusion[] = [];
 
 const INITIAL_DATA: ResearchManagerData = {
   questions: DEFAULT_QUESTIONS,
@@ -130,11 +40,11 @@ function loadData(): ResearchManagerData {
     return {
       ...INITIAL_DATA,
       ...parsed,
-      questions: Array.isArray(parsed.questions) ? parsed.questions : INITIAL_DATA.questions,
-      sources: Array.isArray(parsed.sources) ? parsed.sources : INITIAL_DATA.sources,
-      evidences: Array.isArray(parsed.evidences) ? parsed.evidences : INITIAL_DATA.evidences,
-      analyses: Array.isArray(parsed.analyses) ? parsed.analyses : INITIAL_DATA.analyses,
-      conclusions: Array.isArray(parsed.conclusions) ? parsed.conclusions : INITIAL_DATA.conclusions,
+      questions: filterExactSeedRecords(Array.isArray(parsed.questions) ? parsed.questions : [], LEGACY_RESEARCH_SEED_FINGERPRINTS.questions, DYNAMIC_RUNTIME_TIMESTAMP_FIELDS),
+      sources: filterExactSeedRecords(Array.isArray(parsed.sources) ? parsed.sources : [], LEGACY_RESEARCH_SEED_FINGERPRINTS.sources, DYNAMIC_RUNTIME_TIMESTAMP_FIELDS),
+      evidences: filterExactSeedRecords(Array.isArray(parsed.evidences) ? parsed.evidences : [], LEGACY_RESEARCH_SEED_FINGERPRINTS.evidences, DYNAMIC_RUNTIME_TIMESTAMP_FIELDS),
+      analyses: filterExactSeedRecords(Array.isArray(parsed.analyses) ? parsed.analyses : [], LEGACY_RESEARCH_SEED_FINGERPRINTS.analyses, DYNAMIC_RUNTIME_TIMESTAMP_FIELDS),
+      conclusions: filterExactSeedRecords(Array.isArray(parsed.conclusions) ? parsed.conclusions : [], LEGACY_RESEARCH_SEED_FINGERPRINTS.conclusions, DYNAMIC_RUNTIME_TIMESTAMP_FIELDS),
     };
   } catch {
     return INITIAL_DATA;

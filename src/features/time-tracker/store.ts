@@ -2,6 +2,7 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { createWorkspaceStorage } from "../../core/persistStorage";
 import { filterExactSeedRecords } from "../../core/legacySeed";
+import { getCurrentSession } from "../../core/session";
 import { LEGACY_TIME_SEED_FINGERPRINTS } from "./legacySeedFingerprints";
 import {
   TimeEntry,
@@ -95,10 +96,11 @@ export const useTimeTrackerStore = create<TimeTrackerStore>()(
         const elapsedMs = Date.now() - timerStartTimestamp;
         const minutes = Math.max(1, Math.round(elapsedMs / (1000 * 60)));
 
+        const session = getCurrentSession();
         const newEntry: TimeEntry = {
           id: `te-${Date.now()}`,
-          userId: "usr-01",
-          userName: "Bambang Pamungkas",
+          userId: session?.userId || "local-user",
+          userName: session?.name || "Pengguna",
           linkedItem: timerLinkedItem || undefined,
           startAt: new Date(timerStartTimestamp).toISOString(),
           endAt: new Date().toISOString(),
@@ -122,10 +124,11 @@ export const useTimeTrackerStore = create<TimeTrackerStore>()(
 
       logManualEntry: ({ durationMinutes, note, linkedItem, isBillable = true, date }) => {
         const timestamp = date ? new Date(date).toISOString() : new Date().toISOString();
+        const session = getCurrentSession();
         const newEntry: TimeEntry = {
           id: `te-${Date.now()}`,
-          userId: "usr-01",
-          userName: "Bambang Pamungkas",
+          userId: session?.userId || "local-user",
+          userName: session?.name || "Pengguna",
           linkedItem,
           durationMinutes,
           isBillable,
@@ -138,10 +141,11 @@ export const useTimeTrackerStore = create<TimeTrackerStore>()(
       },
 
       importFromFocusSession: (taskTitle, durationMinutes) => {
+        const session = getCurrentSession();
         const newEntry: TimeEntry = {
           id: `te-${Date.now()}`,
-          userId: "usr-01",
-          userName: "Bambang Pamungkas",
+          userId: session?.userId || "local-user",
+          userName: session?.name || "Pengguna",
           linkedItem: {
             sourceType: "task",
             sourceId: `task-${Date.now()}`,

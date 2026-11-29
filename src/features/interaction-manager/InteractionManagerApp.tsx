@@ -1,4 +1,5 @@
 import { ShellHeader } from "@/app/shell-header";
+import { getCurrentSession } from "@/core/session";
 import React, { useState, useMemo } from "react";
 import {
   MessageSquare,
@@ -190,7 +191,7 @@ export function InteractionManagerApp() {
           result: intResult.trim() || undefined,
           nextSteps: intNextSteps.trim() || undefined,
         },
-        loggedBy: "Budi Santoso",
+        loggedBy: getCurrentSession()?.name || "Pengguna",
       },
       fuDesc.trim() ? { description: fuDesc.trim(), dueDate: fuDueDate || todayStr } : undefined
     );

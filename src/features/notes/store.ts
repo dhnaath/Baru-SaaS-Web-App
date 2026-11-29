@@ -12,6 +12,8 @@ import {
   NoteTemplate,
 } from "./types";
 import { getRaw, setRaw } from "../../core/rawStorage";
+import { filterExactSeedRecords, DYNAMIC_RUNTIME_TIMESTAMP_FIELDS } from "../../core/legacySeed";
+import { LEGACY_NOTES_SEED_FINGERPRINTS } from "./legacySeedFingerprints";
 
 export const NOTES_STORAGE_KEY = "aio_notes_data_v1";
 export const TASK_STORAGE_KEY = "aio_task_manager_data_v1";
@@ -110,222 +112,13 @@ export function countWords(blocks: Block[]): number {
   }, 0);
 }
 
-const SEED_NOTES: Note[] = [
-  {
-    id: "note-1",
-    title: "Rencana Strategi Q4 2026: Skala Pasar & Produk",
-    notebookId: "nb-work",
-    tags: ["Strategi", "Prioritas"],
-    icon: "🎯",
-    pinned: true,
-    favorited: true,
-    isLocked: false,
-    isArchived: false,
-    isTrashed: false,
-    wordCount: 145,
-    blocks: [
-      {
-        id: "b-1",
-        noteId: "note-1",
-        type: "heading_1",
-        content: "Rencana Strategi Q4 2026: Skala Pasar & Produk",
-        order: 1,
-      },
-      {
-        id: "b-2",
-        noteId: "note-1",
-        type: "callout",
-        content: "Dokumen kerja internal tim kepemimpinan. Target utama: peluncuran multi-tenant suite.",
-        order: 2,
-      },
-      {
-        id: "b-3",
-        noteId: "note-1",
-        type: "paragraph",
-        content:
-          "Dalam kuartal ini kita mengkonsolidasikan seluruh kapabilitas ekosistem aplikasi ke dalam arsitektur yang modular dan terintegrasi via reference.",
-        order: 3,
-      },
-      {
-        id: "b-4",
-        noteId: "note-1",
-        type: "heading_2",
-        content: "Pilar Eksekusi Utama",
-        order: 4,
-      },
-      {
-        id: "b-5",
-        noteId: "note-1",
-        type: "checklist",
-        content: "Audit kompatibilitas data store seluruh aplikasi mandiri",
-        checked: true,
-        order: 5,
-      },
-      {
-        id: "b-6",
-        noteId: "note-1",
-        type: "checklist",
-        content: "Sinkronisasi dokumen formal dengan Documents (#13)",
-        checked: false,
-        order: 6,
-      },
-      {
-        id: "b-7",
-        noteId: "note-1",
-        type: "quote",
-        content: "Kecepatan eksekusi yang baik berakar dari kejelasan referensi antar-modul.",
-        order: 7,
-      },
-    ],
-    createdAt: new Date(Date.now() - 5 * 86400000).toISOString(),
-    updatedAt: new Date(Date.now() - 1 * 86400000).toISOString(),
-  },
-  {
-    id: "note-2",
-    title: "Arsitektur Micro-Frontends & Standalone Ecosystem",
-    notebookId: "nb-tech",
-    tags: ["Arsitektur"],
-    icon: "⚡",
-    pinned: true,
-    favorited: false,
-    isLocked: false,
-    isArchived: false,
-    isTrashed: false,
-    wordCount: 120,
-    blocks: [
-      {
-        id: "b-21",
-        noteId: "note-2",
-        type: "heading_1",
-        content: "Arsitektur Micro-Frontends & Standalone Ecosystem",
-        order: 1,
-      },
-      {
-        id: "b-22",
-        noteId: "note-2",
-        type: "paragraph",
-        content:
-          "Setiap aplikasi berdiri mandiri dengan fungsi dan single source of truth masing-masing. Komunikasi antar-aplikasi menggunakan ID reference tanpa menduplikasi basis data.",
-        order: 2,
-      },
-      {
-        id: "b-23",
-        noteId: "note-2",
-        type: "code",
-        content: "// Referensi entitas silang antar aplikasi\ninterface EntityRef {\n  appId: string;\n  entityId: string;\n  entityType: 'document' | 'task' | 'milestone' | 'note';\n}",
-        language: "typescript",
-        order: 3,
-      },
-      {
-        id: "b-24",
-        noteId: "note-2",
-        type: "bulleted_list",
-        content: "Notes (#12) menangani ide kasual, blok granular, dan backlink.",
-        order: 4,
-      },
-      {
-        id: "b-25",
-        noteId: "note-2",
-        type: "bulleted_list",
-        content: "Documents (#13) menangani dokumen formal dengan nomor versi resmi dan approval.",
-        order: 5,
-      },
-    ],
-    createdAt: new Date(Date.now() - 4 * 86400000).toISOString(),
-    updatedAt: new Date(Date.now() - 2 * 86400000).toISOString(),
-  },
-  {
-    id: "note-3",
-    title: "Refleksi Mingguan & Catatan Buku",
-    notebookId: "nb-personal",
-    tags: ["Jurnal"],
-    icon: "📖",
-    pinned: false,
-    favorited: true,
-    isLocked: false,
-    isArchived: false,
-    isTrashed: false,
-    wordCount: 95,
-    blocks: [
-      {
-        id: "b-31",
-        noteId: "note-3",
-        type: "heading_1",
-        content: "Refleksi Mingguan: Mengatur Fokus & Energi",
-        order: 1,
-      },
-      {
-        id: "b-32",
-        noteId: "note-3",
-        type: "paragraph",
-        content: "Belajar membedakan antara tugas mendesak dan tugas berdampak jangka panjang.",
-        order: 2,
-      },
-      {
-        id: "b-33",
-        noteId: "note-3",
-        type: "checklist",
-        content: "Tidur minimal 7 jam setiap malam",
-        checked: true,
-        order: 3,
-      },
-      {
-        id: "b-34",
-        noteId: "note-3",
-        type: "checklist",
-        content: "Kurangi screen-time 30 menit sebelum tidur",
-        checked: false,
-        order: 4,
-      },
-    ],
-    createdAt: new Date(Date.now() - 8 * 86400000).toISOString(),
-    updatedAt: new Date(Date.now() - 3 * 86400000).toISOString(),
-  },
-];
+const SEED_NOTES: Note[] = [];
 
-const SEED_LINKS: Link[] = [
-  {
-    id: "lnk-1",
-    sourceNoteId: "note-1",
-    targetNoteId: "note-2",
-    createdAt: new Date().toISOString(),
-  },
-];
+const SEED_LINKS: Link[] = [];
 
-const SEED_VERSIONS: Version[] = [
-  {
-    id: "ver-1",
-    noteId: "note-1",
-    contentSnapshot: SEED_NOTES[0].blocks,
-    changeSummary: "Draf inisial pilar strategi Q4",
-    editedBy: "Owner",
-    createdAt: new Date(Date.now() - 5 * 86400000).toISOString(),
-  },
-];
+const SEED_VERSIONS: Version[] = [];
 
-const SEED_ACTIVITIES: Activity[] = [
-  {
-    id: "act-1",
-    noteId: "note-1",
-    type: "created",
-    description: "Membuat catatan baru 'Rencana Strategi Q4 2026'",
-    createdAt: new Date(Date.now() - 5 * 86400000).toISOString(),
-  },
-  {
-    id: "act-2",
-    noteId: "note-1",
-    type: "link_added",
-    description: "Menautkan catatan ke 'Arsitektur Micro-Frontends'",
-    createdAt: new Date(Date.now() - 4 * 86400000).toISOString(),
-  },
-  {
-    id: "act-3",
-    noteId: "note-2",
-    type: "created",
-    description: "Membuat catatan 'Arsitektur Micro-Frontends & Standalone Ecosystem'",
-    createdAt: new Date(Date.now() - 4 * 86400000).toISOString(),
-  },
-];
+const SEED_ACTIVITIES: Activity[] = [];
 
 interface NotesState {
   notes: Note[];
@@ -346,14 +139,14 @@ export function useNotesStore() {
         const parsed = JSON.parse(saved);
         if (parsed.notes && Array.isArray(parsed.notes)) {
           return {
-            notes: parsed.notes,
+            notes: filterExactSeedRecords(parsed.notes, LEGACY_NOTES_SEED_FINGERPRINTS.notes, DYNAMIC_RUNTIME_TIMESTAMP_FIELDS),
             notebooks: parsed.notebooks || DEFAULT_NOTEBOOKS,
             folders: parsed.folders || DEFAULT_FOLDERS,
             tags: parsed.tags || DEFAULT_TAGS,
-            links: parsed.links || SEED_LINKS,
-            versions: parsed.versions || SEED_VERSIONS,
+            links: filterExactSeedRecords(Array.isArray(parsed.links) ? parsed.links : [], LEGACY_NOTES_SEED_FINGERPRINTS.links, DYNAMIC_RUNTIME_TIMESTAMP_FIELDS),
+            versions: filterExactSeedRecords(Array.isArray(parsed.versions) ? parsed.versions : [], LEGACY_NOTES_SEED_FINGERPRINTS.versions, DYNAMIC_RUNTIME_TIMESTAMP_FIELDS),
             comments: parsed.comments || [],
-            activities: parsed.activities || SEED_ACTIVITIES,
+            activities: filterExactSeedRecords(Array.isArray(parsed.activities) ? parsed.activities : [], LEGACY_NOTES_SEED_FINGERPRINTS.activities, DYNAMIC_RUNTIME_TIMESTAMP_FIELDS),
           };
         }
       }

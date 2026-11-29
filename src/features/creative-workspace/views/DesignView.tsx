@@ -1,4 +1,6 @@
 import React, { useState, useEffect, useMemo } from "react";
+import { loadSanitizedLocalCollection } from "@/core/legacySeed";
+import { LEGACY_CREATIVE_WORKSPACE_SEED_FINGERPRINTS } from "../legacySeedFingerprints";
 import {
   PenTool,
   Figma,
@@ -28,56 +30,7 @@ export interface DesignProject {
   updatedAt: string;
 }
 
-const INITIAL_PROJECTS: DesignProject[] = [
-  {
-    id: "des-1",
-    title: "Executive KPI Dashboard & Financial Portal",
-    client: "Bank Mitra Niaga Syariah",
-    category: "Web Portal",
-    figmaUrl: "https://www.figma.com/templates/dashboard-designs/",
-    previewUrl: "https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format&fit=crop&w=1000&q=80",
-    status: "Production",
-    screensCount: 24,
-    description: "Desain sistem dasbor eksekutif dengan widget analitik real-time, visualisasi portofolio, dan dark-mode.",
-    updatedAt: "18 Sep 2026",
-  },
-  {
-    id: "des-2",
-    title: "Mobile Banking SuperApp Redesign v3.0",
-    client: "PT FinTech Nusantara",
-    category: "Mobile App",
-    figmaUrl: "https://www.figma.com/community",
-    previewUrl: "https://images.unsplash.com/photo-1563986768609-322da13575f3?auto=format&fit=crop&w=1000&q=80",
-    status: "Handoff",
-    screensCount: 48,
-    description: "Arsitektur navigasi baru, alur transfer 2-langkah, dan modul investasi reksadana digital.",
-    updatedAt: "16 Sep 2026",
-  },
-  {
-    id: "des-3",
-    title: "Enterprise B2B Supply Chain & Tracking Portal",
-    client: "PT Indo Surya Logistik",
-    category: "UI/UX System",
-    figmaUrl: "https://www.figma.com/templates",
-    previewUrl: "https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&fit=crop&w=1000&q=80",
-    status: "In Review",
-    screensCount: 32,
-    description: "High-density data tables, status pipeline kontainer real-time, dan manajemen manifes armada.",
-    updatedAt: "14 Sep 2026",
-  },
-  {
-    id: "des-4",
-    title: "Corporate Visual Identity & Design Guidelines",
-    client: "Samudra Maritim Lines",
-    category: "Brand Identity",
-    figmaUrl: "https://www.figma.com",
-    previewUrl: "https://images.unsplash.com/photo-1600132806370-bf17e65e942f?auto=format&fit=crop&w=1000&q=80",
-    status: "Production",
-    screensCount: 16,
-    description: "Panduan safe zone logo, harmoni tipografi, warna primer dan sekunder, serta token CSS.",
-    updatedAt: "10 Sep 2026",
-  },
-];
+const INITIAL_PROJECTS: DesignProject[] = [];
 
 const BRAND_COLORS = [
   { name: "Primary 600", hex: "#2563eb", rgb: "rgb(37, 99, 235)", role: "Action & CTA Utama" },
@@ -91,18 +44,7 @@ const BRAND_COLORS = [
 ];
 
 export function DesignView() {
-  const [projects, setProjects] = useState<DesignProject[]>(() => {
-    try {
-      const saved = localStorage.getItem("aio_design_projects_v1");
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
-      }
-    } catch {
-      // fallback
-    }
-    return INITIAL_PROJECTS;
-  });
+  const [projects, setProjects] = useState<DesignProject[]>(() => loadSanitizedLocalCollection<DesignProject>("aio_design_projects_v1", LEGACY_CREATIVE_WORKSPACE_SEED_FINGERPRINTS.projects));
 
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedCategory, setSelectedCategory] = useState<string>("Semua");

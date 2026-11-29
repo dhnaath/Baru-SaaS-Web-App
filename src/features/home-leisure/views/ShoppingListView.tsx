@@ -1,4 +1,6 @@
 import React, { useState, useEffect, useMemo } from "react";
+import { loadSanitizedLocalCollection } from "@/core/legacySeed";
+import { LEGACY_HOME_LEISURE_SEED_FINGERPRINTS } from "../legacySeedFingerprints";
 import {
   ShoppingCart,
   CheckCircle2,
@@ -37,109 +39,12 @@ export interface ShoppingItem {
   addedDate: string;
 }
 
-const INITIAL_SHOPPING_ITEMS: ShoppingItem[] = [
-  {
-    id: "shop-1",
-    name: "Ceremonial Grade Uji Matcha (100g kaleng)",
-    category: "Brain Fuel & Suplemen",
-    quantity: "2 kaleng",
-    estimatedPrice: 380000,
-    priority: "Mendesak",
-    storeNote: "Ippodo Tea / Kemchicks SCBD",
-    isCompleted: false,
-    addedDate: "18 Sep 2026",
-  },
-  {
-    id: "shop-2",
-    name: "Fillet Salmon Liar Grade Sashimi (Fresh)",
-    category: "Groceries & Fresh Food",
-    quantity: "600 gram",
-    estimatedPrice: 245000,
-    priority: "Mendesak",
-    storeNote: "Grand Lucky Superstore Pacific Place",
-    isCompleted: false,
-    addedDate: "18 Sep 2026",
-  },
-  {
-    id: "shop-3",
-    name: "Susu Oat Barista Organik (Unsweetened)",
-    category: "Groceries & Fresh Food",
-    quantity: "4 liter",
-    estimatedPrice: 190000,
-    priority: "Penting",
-    storeNote: "Kemchicks / Tokopedia Mart",
-    isCompleted: true,
-    addedDate: "17 Sep 2026",
-  },
-  {
-    id: "shop-4",
-    name: "Organik Lion's Mane Extract Powder (150g)",
-    category: "Brain Fuel & Suplemen",
-    quantity: "1 pouch",
-    estimatedPrice: 275000,
-    priority: "Penting",
-    storeNote: "Herb & Tonic Direct Official",
-    isCompleted: false,
-    addedDate: "17 Sep 2026",
-  },
-  {
-    id: "shop-5",
-    name: "Universal Multi-Country Travel Adapter 65W GaN",
-    category: "Travel Essentials",
-    quantity: "1 unit",
-    estimatedPrice: 420000,
-    priority: "Penting",
-    storeNote: "Anker / Erajaya Flagship Store",
-    isCompleted: false,
-    addedDate: "16 Sep 2026",
-  },
-  {
-    id: "shop-6",
-    name: "Moleskine Pro Hardcover Executive Notebook A5",
-    category: "Office & Tech Gear",
-    quantity: "2 buku",
-    estimatedPrice: 560000,
-    priority: "Normal",
-    storeNote: "Kinokuniya Grand Indonesia",
-    isCompleted: true,
-    addedDate: "15 Sep 2026",
-  },
-  {
-    id: "shop-7",
-    name: "Quinoa Putih & Hitam Organik (1kg)",
-    category: "Groceries & Fresh Food",
-    quantity: "1 pack",
-    estimatedPrice: 145000,
-    priority: "Normal",
-    storeNote: "Grand Lucky Superstore",
-    isCompleted: false,
-    addedDate: "18 Sep 2026",
-  },
-  {
-    id: "shop-8",
-    name: "Essential Oil Diffuser Blend: French Lavender & Cedarwood",
-    category: "Home & Wellbeing",
-    quantity: "2 botol",
-    estimatedPrice: 320000,
-    priority: "Normal",
-    storeNote: "Sensatia Botanicals Plaza Senayan",
-    isCompleted: false,
-    addedDate: "18 Sep 2026",
-  },
-];
+const INITIAL_SHOPPING_ITEMS: ShoppingItem[] = [];
 
 const LOCAL_STORAGE_KEY = "aio_shopping_list_v1";
 
 export function ShoppingListView() {
-  const [items, setItems] = useState<ShoppingItem[]>(() => {
-    try {
-      const saved = localStorage.getItem(LOCAL_STORAGE_KEY);
-      if (saved) return JSON.parse(saved);
-    } catch {
-      // fallback
-    }
-    return INITIAL_SHOPPING_ITEMS;
-  });
+  const [items, setItems] = useState<ShoppingItem[]>(() => loadSanitizedLocalCollection<ShoppingItem>(LOCAL_STORAGE_KEY, LEGACY_HOME_LEISURE_SEED_FINGERPRINTS.shoppingItems));
 
   const [activeTab, setActiveTab] = useState<"all" | "pending" | "completed">("all");
   const [selectedCategory, setSelectedCategory] = useState<string>("Semua");

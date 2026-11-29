@@ -16,6 +16,7 @@ import { useCollaborationStore } from "./store";
 import { MemberStatus, SharedWithType, PermissionLevel } from "./types";
 import { useShellSections } from "@/app/shell-sections";
 import { ShellHeader } from "@/app/shell-header";
+import { getCurrentSession } from "@/core/session";
 
 type ViewTab = "members" | "teams" | "roles" | "feed" | "comments" | "shares" | "stats";
 
@@ -542,12 +543,13 @@ export function CollaborationApp() {
                   onClick={() => {
                     if (!newCommentText.trim()) return;
                     const [entityType, entityId] = commentTargetEntity.split(":");
+                    const session = getCurrentSession();
                     addComment({
                       entityType,
                       entityId,
                       entityTitle: commentTargetEntity,
-                      authorId: "u-self",
-                      authorName: "Andi Pratama",
+                      authorId: session?.userId || "u-self",
+                      authorName: session?.name || "Pengguna",
                       content: newCommentText,
                       mentions: [],
                     });

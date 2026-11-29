@@ -13,6 +13,8 @@ import {
   ConfidentialityLevel,
 } from "./types";
 import { getRaw, setRaw } from "../../core/rawStorage";
+import { filterExactSeedRecords, DYNAMIC_RUNTIME_TIMESTAMP_FIELDS } from "../../core/legacySeed";
+import { LEGACY_DOCUMENTS_SEED_FINGERPRINTS } from "./legacySeedFingerprints";
 
 export const DOCUMENTS_STORAGE_KEY = "aio_documents_data_v1";
 export const PROJECT_STORAGE_KEY = "aio_project_manager_data_v1";
@@ -91,244 +93,13 @@ export function buildTemplateContent(sections: Array<{ title: string; placeholde
   return sections.map((s) => `## ${s.title}\n${s.placeholder}\n`).join("\n");
 }
 
-const SEED_DOCUMENTS: DocumentItem[] = [
-  {
-    id: "doc-1",
-    title: "SOP Pengadaan Barang & Jasa Vendor v2.0",
-    description: "Prosedur baku seleksi, penawaran harga, dan verifikasi legalitas rekanan vendor.",
-    documentType: "cat-sop",
-    status: "Published",
-    currentVersionId: "ver-doc-1-v2",
-    ownerId: "usr-1",
-    ownerName: "Bambang Sudiro",
-    folderId: "fld-ops",
-    tags: ["Operasional", "Audit Q4"],
-    metadata: {
-      author: "Divisi Procurement & Mutu",
-      department: "Operasional",
-      documentNumber: "SOP/2026/PROC-002",
-      confidentiality: "Internal",
-      effectiveDate: "2026-01-01",
-      expiryDate: "2027-01-01",
-    },
-    effectiveDate: "2026-01-01",
-    expiryDate: "2027-01-01",
-    confidentiality: "Internal",
-    createdAt: new Date(Date.now() - 40 * 86400000).toISOString(),
-    updatedAt: new Date(Date.now() - 5 * 86400000).toISOString(),
-    publishedAt: new Date(Date.now() - 5 * 86400000).toISOString(),
-  },
-  {
-    id: "doc-2",
-    title: "Kebijakan Akses Keamanan Informasi & Enkripsi (ISO 27001)",
-    description: "Ketentuan wajib enkripsi data in-transit dan at-rest serta protokol otentikasi multi-faktor.",
-    documentType: "cat-policy",
-    status: "Published",
-    currentVersionId: "ver-doc-2-v1",
-    ownerId: "usr-2",
-    ownerName: "Siti Rahmawati",
-    folderId: "fld-it",
-    tags: ["ISO 27001", "Hukum"],
-    metadata: {
-      author: "Chief Information Security Officer (CISO)",
-      department: "IT & Keamanan",
-      documentNumber: "POL/2026/SEC-001",
-      confidentiality: "Confidential",
-      effectiveDate: "2026-03-01",
-      expiryDate: "2027-03-01",
-    },
-    effectiveDate: "2026-03-01",
-    expiryDate: "2027-03-01",
-    confidentiality: "Confidential",
-    createdAt: new Date(Date.now() - 25 * 86400000).toISOString(),
-    updatedAt: new Date(Date.now() - 10 * 86400000).toISOString(),
-    publishedAt: new Date(Date.now() - 10 * 86400000).toISOString(),
-  },
-  {
-    id: "doc-3",
-    title: "Perjanjian Kerahasiaan (NDA) Konsorsium Proyek 2026",
-    description: "Draf perjanjian perlindungan hak cipta dan rahasia dagang untuk konsultan luar.",
-    documentType: "cat-contract",
-    status: "In Review",
-    currentVersionId: "ver-doc-3-v02",
-    ownerId: "usr-1",
-    ownerName: "Bambang Sudiro",
-    folderId: "fld-legal",
-    tags: ["Hukum", "Audit Q4"],
-    metadata: {
-      author: "Legal Corporate",
-      department: "Legal",
-      documentNumber: "NDA/2026/CORP-014",
-      confidentiality: "Restricted",
-      effectiveDate: "2026-04-01",
-      expiryDate: "2029-04-01",
-    },
-    effectiveDate: "2026-04-01",
-    expiryDate: "2029-04-01",
-    confidentiality: "Restricted",
-    createdAt: new Date(Date.now() - 6 * 86400000).toISOString(),
-    updatedAt: new Date(Date.now() - 1 * 86400000).toISOString(),
-  },
-  {
-    id: "doc-4",
-    title: "Pedoman Kerja Fleksibel & Remote Working (WFA)",
-    description: "Pedoman jam kerja inti, fasilitas perangkat kantor, dan perlindungan privasi karyawan.",
-    documentType: "cat-guideline",
-    status: "Draft",
-    currentVersionId: "ver-doc-4-v01",
-    ownerId: "usr-3",
-    ownerName: "Diah Pramesti",
-    folderId: "fld-hr",
-    tags: ["Personalia"],
-    metadata: {
-      author: "People & Culture Team",
-      department: "SDM",
-      documentNumber: "GDL/2026/HR-003",
-      confidentiality: "Internal",
-    },
-    confidentiality: "Internal",
-    createdAt: new Date(Date.now() - 2 * 86400000).toISOString(),
-    updatedAt: new Date(Date.now() - 2 * 86400000).toISOString(),
-  },
-  {
-    id: "doc-5",
-    title: "Laporan Evaluasi Audit Tata Kelola TI Kuartal III",
-    description: "Hasil peninjauan kesiapan infrastruktur awan dan evaluasi kepatuhan SLA pihak ketiga.",
-    documentType: "cat-report",
-    status: "Approved",
-    currentVersionId: "ver-doc-5-v1",
-    ownerId: "usr-2",
-    ownerName: "Siti Rahmawati",
-    folderId: "fld-it",
-    tags: ["Audit Q4"],
-    metadata: {
-      author: "Tim Internal Audit",
-      department: "Audit & Risk",
-      documentNumber: "RPT/2026/AUD-009",
-      confidentiality: "Confidential",
-      effectiveDate: "2026-09-01",
-      expiryDate: "2026-10-31",
-    },
-    effectiveDate: "2026-09-01",
-    expiryDate: "2026-10-31",
-    confidentiality: "Confidential",
-    createdAt: new Date(Date.now() - 15 * 86400000).toISOString(),
-    updatedAt: new Date(Date.now() - 2 * 86400000).toISOString(),
-  },
-];
+const SEED_DOCUMENTS: DocumentItem[] = [];
 
-const SEED_VERSIONS: DocumentVersion[] = [
-  {
-    id: "ver-doc-1-v1",
-    documentId: "doc-1",
-    versionNumber: "1.0",
-    content: "## 1. Tujuan\nProsedur awal pengadaan barang operasional tahun 2025.\n\n## 2. Ruang Lingkup\nPengadaan di bawah Rp 50.000.000.",
-    status: "superseded",
-    changeSummary: "Versi awal peluncuran SOP",
-    createdBy: "Bambang Sudiro",
-    approvedBy: "Head of Operations",
-    createdAt: new Date(Date.now() - 120 * 86400000).toISOString(),
-    publishedAt: new Date(Date.now() - 110 * 86400000).toISOString(),
-  },
-  {
-    id: "ver-doc-1-v2",
-    documentId: "doc-1",
-    versionNumber: "2.0",
-    content: "## 1. Tujuan\nMenjamin transparansi, efisiensi anggaran, dan kesesuaian spesifikasi barang/jasa yang diadakan oleh seluruh unit kerja.\n\n## 2. Ruang Lingkup\nSeluruh proses pengadaan di atas Rp 20.000.000 yang melibatkan vendor pihak ketiga terdaftar.\n\n## 3. Tanggung Jawab\n- Pemohon: Menyusun Terms of Reference (TOR)\n- Tim Procurement: Melakukan tender minimal 3 penawaran kompetitif\n- Finance: Memverifikasi faktur pajak dan SPK resmi.\n\n## 4. Langkah-Langkah Prosedur\n1. Pengajuan Purchase Request (PR) terotorisasi.\n2. Verifikasi vendor berlisensi resmi.\n3. Evaluasi teknis dan penawaran komersial.\n4. Penerbitan Purchase Order (PO) & Surat Perjanjian Kerja (SPK).",
-    status: "published",
-    changeSummary: "Revisi mayor: penambahan batas minimum tender 3 vendor dan verifikasi legalitas pajak.",
-    createdBy: "Bambang Sudiro",
-    approvedBy: "Managing Director",
-    createdAt: new Date(Date.now() - 40 * 86400000).toISOString(),
-    publishedAt: new Date(Date.now() - 5 * 86400000).toISOString(),
-  },
-  {
-    id: "ver-doc-2-v1",
-    documentId: "doc-2",
-    versionNumber: "1.0",
-    content: "## 1. Pernyataan Kebijakan\nPerusahaan berkomitmen menjaga standar keamanan informasi berkelas internasional sesuai klausul ISO/IEC 27001.\n\n## 2. Prinsip Enkripsi Data\nSeluruh data sensitif klien wajib dienkripsi menggunakan AES-256 pada media penyimpanan dan TLS 1.3 pada transmisi data.\n\n## 3. Otentikasi Pengguna\nSetiap akses sistem administrasi wajib menggunakan Multi-Factor Authentication (MFA) berbasis aplikasi.",
-    status: "published",
-    changeSummary: "Rilis resmi kebijakan keamanan sistem",
-    createdBy: "Siti Rahmawati",
-    approvedBy: "Dewan Direksi",
-    createdAt: new Date(Date.now() - 25 * 86400000).toISOString(),
-    publishedAt: new Date(Date.now() - 10 * 86400000).toISOString(),
-  },
-  {
-    id: "ver-doc-3-v02",
-    documentId: "doc-3",
-    versionNumber: "0.2",
-    content: "## 1. Para Pihak\nPerjanjian ini dibuat antara PT Inovasi Solusi Bersama dan Konsultan Eksternal.\n\n## 2. Batas Kerahasiaan\nSeluruh data arsitektur sistem, source code, dan laporan keuangan merupakan milik mutlak Perusahaan.\n\n## 3. Masa Berlaku\nBerlaku selama 3 tahun kalender sejak tanggal penandatanganan resmi.",
-    status: "in_review",
-    changeSummary: "Pembaruan klausul yurisdiksi hukum dan denda pelanggaran",
-    createdBy: "Bambang Sudiro",
-    createdAt: new Date(Date.now() - 6 * 86400000).toISOString(),
-  },
-  {
-    id: "ver-doc-4-v01",
-    documentId: "doc-4",
-    versionNumber: "0.1",
-    content: "## 1. Tujuan\nMemberikan fleksibilitas kerja seimbang bagi karyawan dengan tetap menjaga produktivitas dan koordinasi tim.\n\n## 2. Ketentuan Jam Kerja Inti\nJam kerja inti (core hours) disepakati pukul 10:00 - 15:00 WIB untuk keperluan rapat koordinasi.",
-    status: "draft",
-    changeSummary: "Draf awal untuk peninjauan internal HR",
-    createdBy: "Diah Pramesti",
-    createdAt: new Date(Date.now() - 2 * 86400000).toISOString(),
-  },
-  {
-    id: "ver-doc-5-v1",
-    documentId: "doc-5",
-    versionNumber: "1.0",
-    content: "## 1. Ringkasan Eksekutif\nAudit kepatuhan kuartal III menunjukkan tingkat pemenuhan SLA infrastruktur sebesar 99.85%.\n\n## 2. Temuan Audit\nTidak ditemukan celah keamanan kritikal pada audit penetrasi eksternal.",
-    status: "approved",
-    changeSummary: "Finalisasi hasil audit disetujui komite",
-    createdBy: "Siti Rahmawati",
-    approvedBy: "Komite Audit & Risiko",
-    createdAt: new Date(Date.now() - 15 * 86400000).toISOString(),
-  },
-];
+const SEED_VERSIONS: DocumentVersion[] = [];
 
-const SEED_ASSIGNMENTS: ReviewAssignment[] = [
-  {
-    id: "asg-1",
-    documentId: "doc-3",
-    versionId: "ver-doc-3-v02",
-    reviewerId: "usr-legal",
-    reviewerName: "Hendra Wijaya (Legal Counsel)",
-    role: "approver",
-    status: "pending",
-  },
-];
+const SEED_ASSIGNMENTS: ReviewAssignment[] = [];
 
-const SEED_ACTIVITIES: Activity[] = [
-  {
-    id: "act-doc-1",
-    documentId: "doc-1",
-    type: "published",
-    description: "Dokumen versi v2.0 resmi dipublikasikan oleh Bambang Sudiro",
-    createdAt: new Date(Date.now() - 5 * 86400000).toISOString(),
-  },
-  {
-    id: "act-doc-2",
-    documentId: "doc-1",
-    type: "superseded",
-    description: "Versi lama v1.0 otomatis digantikan (superseded) oleh v2.0",
-    createdAt: new Date(Date.now() - 5 * 86400000).toISOString(),
-  },
-  {
-    id: "act-doc-3",
-    documentId: "doc-3",
-    type: "submitted_review",
-    description: "Diajukan untuk peninjauan kepada Hendra Wijaya (Legal Counsel)",
-    createdAt: new Date(Date.now() - 6 * 86400000).toISOString(),
-  },
-  {
-    id: "act-doc-4",
-    documentId: "doc-5",
-    type: "approved",
-    description: "Dokumen disetujui oleh Komite Audit & Risiko",
-    createdAt: new Date(Date.now() - 2 * 86400000).toISOString(),
-  },
-];
+const SEED_ACTIVITIES: Activity[] = [];
 
 interface DocumentsState {
   documents: DocumentItem[];
@@ -349,14 +120,14 @@ export function useDocumentsStore() {
         const parsed = JSON.parse(saved);
         if (parsed.documents && Array.isArray(parsed.documents)) {
           return {
-            documents: parsed.documents,
-            versions: parsed.versions || SEED_VERSIONS,
-            assignments: parsed.assignments || SEED_ASSIGNMENTS,
+            documents: filterExactSeedRecords(parsed.documents, LEGACY_DOCUMENTS_SEED_FINGERPRINTS.documents, DYNAMIC_RUNTIME_TIMESTAMP_FIELDS),
+            versions: filterExactSeedRecords(Array.isArray(parsed.versions) ? parsed.versions : [], LEGACY_DOCUMENTS_SEED_FINGERPRINTS.versions, DYNAMIC_RUNTIME_TIMESTAMP_FIELDS),
+            assignments: filterExactSeedRecords(Array.isArray(parsed.assignments) ? parsed.assignments : [], LEGACY_DOCUMENTS_SEED_FINGERPRINTS.assignments, DYNAMIC_RUNTIME_TIMESTAMP_FIELDS),
             categories: parsed.categories || DEFAULT_CATEGORIES,
             folders: parsed.folders || DEFAULT_FOLDERS,
             tags: parsed.tags || DEFAULT_TAGS,
             comments: parsed.comments || [],
-            activities: parsed.activities || SEED_ACTIVITIES,
+            activities: filterExactSeedRecords(Array.isArray(parsed.activities) ? parsed.activities : [], LEGACY_DOCUMENTS_SEED_FINGERPRINTS.activities, DYNAMIC_RUNTIME_TIMESTAMP_FIELDS),
           };
         }
       }

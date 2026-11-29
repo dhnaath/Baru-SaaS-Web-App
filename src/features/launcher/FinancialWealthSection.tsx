@@ -1264,7 +1264,7 @@ function CategorySectionView({
   return (
     <section id={`category-${stage.id}`} className="w-full">
       {/* Grid Kotak-Kotak Modul (Gaya Seperti di Page Lain dengan MBACard) */}
-      <div className="w-full grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4.5 sm:gap-5">
+      <div className="w-full grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4.5 sm:gap-5">
         {apps.map((app) => (
           <MBACard
             key={app.id}
@@ -1392,7 +1392,7 @@ export function FinancialWealthSection({
 
       {/* Konten Kategori: Menyatukan Semua Modul dalam 1 Grid 3-Kolom Bersih Tanpa Pembeda */}
       {selectedTab === "all" ? (
-        <div className="w-full grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4.5 sm:gap-5">
+        <div className="w-full grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4.5 sm:gap-5">
           {sortCardsWithPinned(
             STANDALONE_FINANCIAL_APPS,
             (a) => a.to || a.title,

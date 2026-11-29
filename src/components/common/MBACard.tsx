@@ -19,9 +19,11 @@ import {
 } from "lucide-react";
 import { useKembaliButtonClass } from "@/hooks/useKembaliButtonClass";
 import { usePinnedCards } from "@/hooks/usePinnedCards";
-import { CardMoreMenu } from "./CardMoreMenu";
+import { CardMoreMenu, CardExpandButton } from "./CardMoreMenu";
+import { ExpandedCardFloatingModal } from "./ExpandedCardFloatingModal";
 import { useCardIconColor, resolveIconBg } from "@/hooks/useCardIconColor";
 import { useCardIconImage } from "@/hooks/useCardIconImage";
+import { useSquareCardExpand } from "@/hooks/useSquareCardExpand";
 import {
   makeMovedCardKey,
   useCardPageMover,
@@ -231,6 +233,22 @@ export function MBACard({
     toggleHideComponent,
     unhideAllComponents,
   } = useCardComponentFilter(title, to);
+  const {
+    isExpanded,
+    toggleExpand,
+    closeExpand,
+    isOverflowing,
+    cardRef,
+    contentRef,
+    outerCardStyle,
+    innerCardStyle,
+  } = useSquareCardExpand([
+    selectedComponent,
+    hiddenComponents.length,
+    features.length,
+    tools?.length || 0,
+    categoryGroups?.length || 0,
+  ]);
 
   // Hide native card if user moved it to a different Launcher page
   if (!movedRecord && currentPageId && isCardMovedOut(currentPageId, to, title)) {
@@ -302,7 +320,7 @@ export function MBACard({
       }
     : undefined;
 
-  const renderFeatureChips = (items: MBACardFeatureItem[]) => {
+  const renderFeatureChips = (items: MBACardFeatureItem[], onLinkClick?: () => void) => {
     const is2x2 = items.length === 4 || maxFeatureCols === 2;
     return (
       <div
@@ -337,6 +355,7 @@ export function MBACard({
               key={idx}
               to={featPath as any}
               search={featSearch as any}
+              onClick={onLinkClick}
               title={feat.desc || feat.title}
               className={
                 feat.inverted
@@ -354,352 +373,480 @@ export function MBACard({
     );
   };
 
-  return (
-    <div className={`w-full [perspective:1000px] h-full ${cardHeightClass}`}>
-      <motion.div
-        className="relative w-full h-full [transform-style:preserve-3d]"
-        animate={{
-          rotateX: isFlipped && interactionConfig.axis === "x" ? 180 * interactionConfig.dir : 0,
-          rotateY: isFlipped && interactionConfig.axis === "y" ? 180 * interactionConfig.dir : 0,
-        }}
-        transition={{ duration: 0.6, type: "spring", stiffness: 80, damping: 15 }}
-        onAnimationComplete={() => {
-          if (!isFlipped && wasFlippedRef.current) {
-            wasFlippedRef.current = false;
-            setInteractionConfig((prev) => {
-              let nextAxis = prev.axis;
-              let nextDir = prev.dir;
-              while (nextAxis === prev.axis && nextDir === prev.dir) {
-                nextAxis = Math.random() > 0.5 ? "x" : "y";
-                nextDir = Math.random() > 0.5 ? 1 : -1;
-              }
-              return { axis: nextAxis, dir: nextDir };
-            });
-          }
-        }}
+  const componentGroupsProp =
+    categoryGroups && categoryGroups.length > 0
+      ? categoryGroups.map((g) => ({
+          name: g.name,
+          count: g.items.length,
+        }))
+      : features.length > 0 && tools && tools.length > 0
+        ? [
+            { name: "Features", count: features.length },
+            { name: "Tools", count: tools.length },
+          ]
+        : tools && tools.length > 0
+          ? [{ name: "Tools", count: tools.length }]
+          : features.length > 0
+            ? [{ name: featureLabel || "Features", count: features.length }]
+            : undefined;
+
+  const renderCornerMenu = () => (
+    <CardMoreMenu
+      title={title}
+      isFav={isFav}
+      onToggleFavorite={() => toggleFavorite(to)}
+      moveData={moveData}
+      to={to}
+      icon={Icon}
+      defaultGradient={cardGradient}
+      componentGroups={componentGroupsProp}
+      showExpandButton={false}
+      variant="corner"
+    />
+  );
+
+  const renderCardHeader = (inFloatingModal = false) => (
+    <div className="flex items-start justify-between gap-2.5 pr-2 shrink-0">
+      <Link
+        to={mainPath as any}
+        search={mainSearch as any}
+        onClick={inFloatingModal ? closeExpand : undefined}
+        className="flex items-center gap-3.5 group/header min-w-0 flex-1 outline-none"
       >
-        {/* Front Face (Gaya Kotak Tools 100 MBA) */}
         <div
-          className={`w-full h-full rounded-[28px] border border-border bg-card p-5 shadow-xs hover:shadow-md transition-shadow flex flex-col justify-between gap-4 group ${
-            isFlipped ? "pointer-events-none" : ""
-          }`}
-          style={{
-            backfaceVisibility: "hidden",
-            WebkitBackfaceVisibility: "hidden",
-            transform: "rotateY(0deg)",
+          className={`h-12 w-12 rounded-full overflow-hidden flex items-center justify-center text-white shadow-xs shrink-0 ${iconBg.className} group-hover/header:scale-105 transition-all`}
+          style={iconBg.style}
+        >
+          {customImageSrc ? (
+            <img src={customImageSrc} alt={title} className="h-full w-full object-cover" />
+          ) : (
+            <DisplayIcon className="h-6 w-6 opacity-90 drop-shadow-sm" strokeWidth={1.75} />
+          )}
+        </div>
+        <div className="min-w-0">
+          <h4 className="font-bold text-base text-foreground group-hover/header:text-primary transition-colors truncate">
+            {title}
+          </h4>
+          {badge && (
+            <span className="text-[11px] text-muted-foreground truncate block mt-0.5">
+              {badge}
+            </span>
+          )}
+        </div>
+      </Link>
+
+      {isCardPinned && (
+        <div className="flex items-center gap-1.5 shrink-0">
+          <button
+            type="button"
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              togglePin(to || title, currentPageId);
+            }}
+            className="p-1.5 rounded-xl border border-primary/25 bg-primary/15 text-primary hover:bg-primary/20 hover:border-primary/40 transition-all cursor-pointer active:scale-95 shrink-0 flex items-center justify-center shadow-2xs"
+            title="Lepas pin dari bagian atas halaman"
+            aria-label="Lepas pin kartu"
+          >
+            <Pin size={14} className="fill-primary rotate-45" />
+          </button>
+        </div>
+      )}
+    </div>
+  );
+
+  const renderCardFooter = (inFloatingModal = false) => (
+    <div className="pt-2 flex items-center justify-between gap-1.5 text-xs shrink-0">
+      <button
+        type="button"
+        onClick={(e) => {
+          if (inFloatingModal) {
+            closeExpand();
+          }
+          handleFlip(e);
+        }}
+        className="p-1.5 rounded-xl border border-border/60 hover:border-border hover:bg-muted/60 text-muted-foreground hover:text-foreground transition-all cursor-pointer active:scale-95 shrink-0 flex items-center justify-center group/btn"
+        title="Lihat Related"
+        aria-label="Lihat Related"
+      >
+        <ArrowRight className="size-4 group-hover/btn:translate-x-0.5 transition-transform" />
+      </button>
+      <CardExpandButton
+        title={title}
+        isExpanded={inFloatingModal ? true : isExpanded}
+        onToggleExpand={inFloatingModal ? closeExpand : toggleExpand}
+        hasOverflow={isOverflowing}
+      />
+    </div>
+  );
+
+  const renderCardBody = (inFloatingModal = false) => {
+    const onLinkClick = inFloatingModal ? closeExpand : undefined;
+    const selectedKey = selectedComponent !== "all" ? selectedComponent : null;
+    const activeCompLabel = selectedKey
+      ? SUB_COMPONENT_TAB_MAP[selectedKey]?.label || selectedKey
+      : null;
+    const isSelectedHidden = Boolean(
+      selectedKey && hiddenComponents.includes(selectedKey)
+    );
+
+    const renderEmptyFilterState = (allHiddenOnly = false) => (
+      <div className="mt-3 pt-3 flex flex-col flex-1 items-center justify-center text-center gap-2">
+        <p className="text-[11px] text-muted-foreground">
+          {isSelectedHidden ? (
+            <>
+              Komponen{" "}
+              <span className="font-semibold text-foreground">{activeCompLabel}</span> sedang disembunyikan.
+            </>
+          ) : allHiddenOnly ? (
+            "Semua komponen di modul ini sedang disembunyikan."
+          ) : (
+            <>
+              Belum ada komponen{" "}
+              <span className="font-semibold text-foreground">{activeCompLabel}</span> di modul ini.
+            </>
+          )}
+        </p>
+        <button
+          type="button"
+          onClick={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            if (selectedKey && isSelectedHidden) {
+              toggleHideComponent(selectedKey);
+            } else if (allHiddenOnly) {
+              unhideAllComponents();
+            } else {
+              resetComponentFilter();
+            }
+          }}
+          className="inline-flex items-center justify-center h-7 px-3 rounded-[28px] text-[11px] font-medium bg-primary text-primary-foreground cursor-pointer hover:opacity-90 transition-opacity"
+        >
+          {isSelectedHidden ? "Tampilkan Kembali" : "Tampilkan Semua"}
+        </button>
+      </div>
+    );
+
+    const renderInlineReset = () =>
+      selectedComponent !== "all" ? (
+        <button
+          type="button"
+          onClick={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            resetComponentFilter();
+          }}
+          className="ml-1.5 text-[10px] font-semibold text-primary hover:underline cursor-pointer"
+          title="Tampilkan semua komponen"
+        >
+          (Semua)
+        </button>
+      ) : null;
+
+    const renderHiddenFooter = (hiddenCount: number) =>
+      hiddenCount > 0 ? (
+        <div className="pt-1 flex justify-center">
+          <button
+            type="button"
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              unhideAllComponents();
+            }}
+            className="text-[10px] text-muted-foreground hover:text-primary hover:underline cursor-pointer transition-colors"
+            title="Tampilkan kembali komponen yang disembunyikan"
+          >
+            {hiddenCount} komponen disembunyikan · Tampilkan
+          </button>
+        </div>
+      ) : null;
+
+    if (categoryGroups && categoryGroups.length > 0) {
+      const visibleGroups = categoryGroups.filter((group) =>
+        isCardComponentVisible(group.name, selectedComponent, hiddenComponents)
+      );
+      const hiddenOnCardCount = categoryGroups.filter((group) =>
+        isCardComponentHidden(group.name, hiddenComponents)
+      ).length;
+      if (visibleGroups.length === 0) {
+        return renderEmptyFilterState(selectedComponent === "all" && hiddenOnCardCount > 0);
+      }
+      const useTwoCols = inFloatingModal && visibleGroups.length > 1;
+      const renderGroupBlock = (group: MBACardCategoryGroup) => {
+        const CategoryIcon = getComponentCategoryIcon(group.name);
+        return (
+          <div key={group.id} className="flex flex-col min-w-0">
+            <span className="inline-flex items-center justify-center gap-1 text-[10px] font-normal tracking-wider text-muted-foreground mb-1.5 text-center shrink-0">
+              {CategoryIcon && <CategoryIcon size={11} className="shrink-0" />}
+              <span>{group.name} ({group.items.length}):</span>
+              {renderInlineReset()}
+            </span>
+            {renderFeatureChips(group.items, onLinkClick)}
+          </div>
+        );
+      };
+
+      if (useTwoCols) {
+        const sections: Array<{ type: "full" | "pair"; groups: MBACardCategoryGroup[] }> = [];
+        for (const group of visibleGroups) {
+          if (group.items.length >= 5) {
+            sections.push({ type: "full", groups: [group] });
+          } else {
+            const last = sections[sections.length - 1];
+            if (last && last.type === "pair") {
+              last.groups.push(group);
+            } else {
+              sections.push({ type: "pair", groups: [group] });
+            }
+          }
+        }
+        return (
+          <div className="mt-3 pt-1 flex flex-col flex-1 space-y-4">
+            {sections.map((section, sIdx) =>
+              section.type === "pair" && section.groups.length > 1 ? (
+                <div
+                  key={`pair-${sIdx}`}
+                  className="w-full max-w-[320px] mx-auto grid grid-cols-2 gap-x-2 gap-y-4 items-start"
+                >
+                  {section.groups.map(renderGroupBlock)}
+                </div>
+              ) : (
+                <React.Fragment key={`single-${sIdx}`}>
+                  {section.groups.map(renderGroupBlock)}
+                </React.Fragment>
+              )
+            )}
+            {renderHiddenFooter(hiddenOnCardCount)}
+          </div>
+        );
+      }
+
+      return (
+        <div className="mt-3 pt-1 flex flex-col flex-1 space-y-4">
+          {visibleGroups.map(renderGroupBlock)}
+          {renderHiddenFooter(hiddenOnCardCount)}
+        </div>
+      );
+    }
+
+    if (features.length > 0 && tools && tools.length > 0) {
+      const showFeatures = isCardComponentVisible("Features", selectedComponent, hiddenComponents);
+      const showTools = isCardComponentVisible("Tools", selectedComponent, hiddenComponents);
+      const hiddenOnCardCount =
+        (isCardComponentHidden("Features", hiddenComponents) ? 1 : 0) +
+        (isCardComponentHidden("Tools", hiddenComponents) ? 1 : 0);
+      if (!showFeatures && !showTools) {
+        return renderEmptyFilterState(selectedComponent === "all" && hiddenOnCardCount > 0);
+      }
+      const useTwoCols =
+        inFloatingModal && showFeatures && showTools && features.length <= 4 && tools.length <= 4;
+      if (useTwoCols) {
+        return (
+          <div className="mt-3 pt-1 flex flex-col flex-1 space-y-4">
+            <div className="w-full max-w-[320px] mx-auto grid grid-cols-2 gap-x-2 gap-y-4 items-start">
+              <div className="flex flex-col min-w-0">
+                <span className="inline-flex items-center justify-center gap-1 text-[10px] font-normal tracking-wider text-muted-foreground mb-2 text-center shrink-0">
+                  <Puzzle size={11} className="shrink-0" />
+                  <span>Features ({features.length}):</span>
+                  {renderInlineReset()}
+                </span>
+                {renderFeatureChips(features, onLinkClick)}
+              </div>
+
+              <div className="flex flex-col min-w-0">
+                <span className="inline-flex items-center justify-center gap-1 text-[10px] font-normal tracking-wider text-muted-foreground mb-2 text-center shrink-0">
+                  <Wrench size={11} className="shrink-0" />
+                  <span>Tools ({tools.length}):</span>
+                  {renderInlineReset()}
+                </span>
+                {renderFeatureChips(tools, onLinkClick)}
+              </div>
+            </div>
+            {renderHiddenFooter(hiddenOnCardCount)}
+          </div>
+        );
+      }
+      return (
+        <div className="mt-3 pt-1 flex flex-col flex-1 space-y-8">
+          {showFeatures && (
+            <div className="flex flex-col min-w-0">
+              <span className="inline-flex items-center justify-center gap-1 text-[10px] font-normal tracking-wider text-muted-foreground mb-2 text-center shrink-0">
+                <Puzzle size={11} className="shrink-0" />
+                <span>Features ({features.length}):</span>
+                {renderInlineReset()}
+              </span>
+              {renderFeatureChips(features, onLinkClick)}
+            </div>
+          )}
+
+          {showTools && (
+            <div className="flex flex-col min-w-0">
+              <span className="inline-flex items-center justify-center gap-1 text-[10px] font-normal tracking-wider text-muted-foreground mb-2 text-center shrink-0">
+                <Wrench size={11} className="shrink-0" />
+                <span>Tools ({tools.length}):</span>
+                {renderInlineReset()}
+              </span>
+              {renderFeatureChips(tools, onLinkClick)}
+            </div>
+          )}
+          {renderHiddenFooter(hiddenOnCardCount)}
+        </div>
+      );
+    }
+
+    if (tools && tools.length > 0) {
+      const isHiddenTools = isCardComponentHidden("Tools", hiddenComponents);
+      if (!isCardComponentVisible("Tools", selectedComponent, hiddenComponents)) {
+        return renderEmptyFilterState(selectedComponent === "all" && isHiddenTools);
+      }
+      return (
+        <div className="mt-3 pt-1 flex flex-col flex-1">
+          <span className="inline-flex items-center justify-center gap-1 text-[10px] font-normal tracking-wider text-muted-foreground mb-2 text-center shrink-0">
+            <Wrench size={11} className="shrink-0" />
+            <span>Tools ({tools.length}):</span>
+            {renderInlineReset()}
+          </span>
+          {renderFeatureChips(tools, onLinkClick)}
+        </div>
+      );
+    }
+
+    if (!categoryGroups && features.length === 0 && (!tools || tools.length === 0) && shortDesc) {
+      if (selectedComponent !== "all") {
+        return renderEmptyFilterState(false);
+      }
+      return (
+        <div className="mt-3 pt-1 flex flex-col flex-1 justify-center">
+          <p className={`text-xs text-muted-foreground leading-relaxed ${inFloatingModal ? "" : "line-clamp-4"}`}>
+            {shortDesc}
+          </p>
+        </div>
+      );
+    }
+
+    const effectiveLabel = featureLabel || "Features";
+    const isHiddenEffective = isCardComponentHidden(effectiveLabel, hiddenComponents);
+    if (!isCardComponentVisible(effectiveLabel, selectedComponent, hiddenComponents)) {
+      return renderEmptyFilterState(selectedComponent === "all" && isHiddenEffective);
+    }
+    const LabelIcon = getComponentCategoryIcon(effectiveLabel) || Puzzle;
+    return (
+      <div className="mt-3 pt-1 flex flex-col flex-1">
+        <span className="inline-flex items-center justify-center gap-1 text-[10px] font-normal tracking-wider text-muted-foreground mb-2 text-center shrink-0">
+          <LabelIcon size={11} className="shrink-0" />
+          <span>
+            {featureLabel ? `${featureLabel} (${features.length}):` : `Features (${features.length}):`}
+          </span>
+          {renderInlineReset()}
+        </span>
+        {renderFeatureChips(features, onLinkClick)}
+      </div>
+    );
+  };
+
+  return (
+    <>
+      <div
+        ref={cardRef}
+        className="relative w-full self-start [perspective:1000px]"
+        style={outerCardStyle}
+      >
+        <motion.div
+          className="absolute inset-0 w-full h-full [transform-style:preserve-3d]"
+          style={innerCardStyle}
+          animate={{
+            rotateX: isFlipped && interactionConfig.axis === "x" ? 180 * interactionConfig.dir : 0,
+            rotateY: isFlipped && interactionConfig.axis === "y" ? 180 * interactionConfig.dir : 0,
+          }}
+          transition={{ duration: 0.6, type: "spring", stiffness: 80, damping: 15 }}
+          onAnimationComplete={() => {
+            if (!isFlipped && wasFlippedRef.current) {
+              wasFlippedRef.current = false;
+              setInteractionConfig((prev) => {
+                let nextAxis = prev.axis;
+                let nextDir = prev.dir;
+                while (nextAxis === prev.axis && nextDir === prev.dir) {
+                  nextAxis = Math.random() > 0.5 ? "x" : "y";
+                  nextDir = Math.random() > 0.5 ? 1 : -1;
+                }
+                return { axis: nextAxis, dir: nextDir };
+              });
+            }
           }}
         >
-          <div className="flex flex-col flex-1">
-            <div className="flex items-start justify-between gap-3 shrink-0">
-              <Link
-                to={mainPath as any}
-                search={mainSearch as any}
-                className="flex items-center gap-3.5 group/header min-w-0 flex-1 outline-none"
-              >
-                <div
-                  className={`h-12 w-12 rounded-full overflow-hidden flex items-center justify-center text-white shadow-xs shrink-0 ${iconBg.className} group-hover/header:scale-105 transition-all`}
-                  style={iconBg.style}
-                >
-                  {customImageSrc ? (
-                    <img src={customImageSrc} alt={title} className="h-full w-full object-cover" />
-                  ) : (
-                    <DisplayIcon className="h-6 w-6 opacity-90 drop-shadow-sm" strokeWidth={1.75} />
-                  )}
-                </div>
-                <div className="min-w-0">
-                  <h4 className="font-bold text-base text-foreground group-hover/header:text-primary transition-colors truncate">
-                    {title}
-                  </h4>
-                  {badge && (
-                    <span className="text-[11px] text-muted-foreground truncate block mt-0.5">
-                      {badge}
-                    </span>
-                  )}
-                </div>
-              </Link>
+          {/* Front Face (Gaya Kotak Tools 100 MBA) */}
+          <div
+            className={`absolute inset-0 w-full h-full overflow-hidden rounded-[28px] rounded-tr-[11px] border border-border bg-card p-5 shadow-xs hover:shadow-md transition-shadow flex flex-col justify-between gap-4 group ${
+              isFlipped ? "pointer-events-none" : ""
+            }`}
+            style={{
+              ...innerCardStyle,
+              backfaceVisibility: "hidden",
+              WebkitBackfaceVisibility: "hidden",
+              transform: "rotateY(0deg)",
+            }}
+          >
+            {renderCornerMenu()}
 
-              <div className="flex items-center gap-1.5 shrink-0">
-                {isCardPinned && (
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.preventDefault();
-                      e.stopPropagation();
-                      togglePin(to || title, currentPageId);
-                    }}
-                    className="p-1.5 rounded-xl border border-primary/25 bg-primary/15 text-primary hover:bg-primary/20 hover:border-primary/40 transition-all cursor-pointer active:scale-95 shrink-0 flex items-center justify-center shadow-2xs"
-                    title="Lepas pin dari bagian atas halaman"
-                    aria-label="Lepas pin kartu"
-                  >
-                    <Pin size={14} className="fill-primary rotate-45" />
-                  </button>
+            <div className="flex flex-col flex-1 min-h-0">
+              {renderCardHeader(false)}
+
+              <div
+                ref={contentRef}
+                className="relative flex flex-col flex-1 min-h-0 overflow-hidden"
+              >
+                {renderCardBody(false)}
+                {isOverflowing && (
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-x-0 bottom-0 h-14 bg-linear-to-t from-card via-card/85 to-transparent"
+                  />
                 )}
-                <CardMoreMenu
-                  title={title}
-                  isFav={isFav}
-                  onToggleFavorite={() => toggleFavorite(to)}
-                  moveData={moveData}
-                  to={to}
-                  icon={Icon}
-                  defaultGradient={cardGradient}
-                  componentGroups={
-                    categoryGroups && categoryGroups.length > 0
-                      ? categoryGroups.map((g) => ({
-                          name: g.name,
-                          count: g.items.length,
-                        }))
-                      : features.length > 0 && tools && tools.length > 0
-                        ? [
-                            { name: "Features", count: features.length },
-                            { name: "Tools", count: tools.length },
-                          ]
-                        : tools && tools.length > 0
-                          ? [{ name: "Tools", count: tools.length }]
-                          : features.length > 0
-                            ? [{ name: featureLabel || "Features", count: features.length }]
-                            : undefined
-                  }
-                />
               </div>
             </div>
 
-            {(() => {
-              const selectedKey = selectedComponent !== "all" ? selectedComponent : null;
-              const activeCompLabel = selectedKey
-                ? SUB_COMPONENT_TAB_MAP[selectedKey]?.label || selectedKey
-                : null;
-              const isSelectedHidden = Boolean(
-                selectedKey && hiddenComponents.includes(selectedKey)
-              );
-
-              const renderEmptyFilterState = (allHiddenOnly = false) => (
-                <div className="mt-3 pt-3 flex flex-col flex-1 items-center justify-center text-center gap-2">
-                  <p className="text-[11px] text-muted-foreground">
-                    {isSelectedHidden ? (
-                      <>
-                        Komponen{" "}
-                        <span className="font-semibold text-foreground">{activeCompLabel}</span> sedang disembunyikan.
-                      </>
-                    ) : allHiddenOnly ? (
-                      "Semua komponen di modul ini sedang disembunyikan."
-                    ) : (
-                      <>
-                        Belum ada komponen{" "}
-                        <span className="font-semibold text-foreground">{activeCompLabel}</span> di modul ini.
-                      </>
-                    )}
-                  </p>
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.preventDefault();
-                      e.stopPropagation();
-                      if (selectedKey && isSelectedHidden) {
-                        toggleHideComponent(selectedKey);
-                      } else if (allHiddenOnly) {
-                        unhideAllComponents();
-                      } else {
-                        resetComponentFilter();
-                      }
-                    }}
-                    className="inline-flex items-center justify-center h-7 px-3 rounded-[28px] text-[11px] font-medium bg-primary text-primary-foreground cursor-pointer hover:opacity-90 transition-opacity"
-                  >
-                    {isSelectedHidden ? "Tampilkan Kembali" : "Tampilkan Semua"}
-                  </button>
-                </div>
-              );
-
-              const renderInlineReset = () =>
-                selectedComponent !== "all" ? (
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.preventDefault();
-                      e.stopPropagation();
-                      resetComponentFilter();
-                    }}
-                    className="ml-1.5 text-[10px] font-semibold text-primary hover:underline cursor-pointer"
-                    title="Tampilkan semua komponen"
-                  >
-                    (Semua)
-                  </button>
-                ) : null;
-
-              const renderHiddenFooter = (hiddenCount: number) =>
-                hiddenCount > 0 ? (
-                  <div className="pt-1 flex justify-center">
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.preventDefault();
-                        e.stopPropagation();
-                        unhideAllComponents();
-                      }}
-                      className="text-[10px] text-muted-foreground hover:text-primary hover:underline cursor-pointer transition-colors"
-                      title="Tampilkan kembali komponen yang disembunyikan"
-                    >
-                      {hiddenCount} komponen disembunyikan · Tampilkan
-                    </button>
-                  </div>
-                ) : null;
-
-              if (categoryGroups && categoryGroups.length > 0) {
-                const visibleGroups = categoryGroups.filter((group) =>
-                  isCardComponentVisible(group.name, selectedComponent, hiddenComponents)
-                );
-                const hiddenOnCardCount = categoryGroups.filter((group) =>
-                  isCardComponentHidden(group.name, hiddenComponents)
-                ).length;
-                if (visibleGroups.length === 0) {
-                  return renderEmptyFilterState(selectedComponent === "all" && hiddenOnCardCount > 0);
-                }
-                return (
-                  <div className="mt-3 pt-1 flex flex-col flex-1 space-y-4">
-                    {visibleGroups.map((group) => {
-                      const CategoryIcon = getComponentCategoryIcon(group.name);
-                      return (
-                        <div key={group.id} className="flex flex-col">
-                          <span className="inline-flex items-center justify-center gap-1 text-[10px] font-normal tracking-wider text-muted-foreground mb-1.5 text-center shrink-0">
-                            {CategoryIcon && <CategoryIcon size={11} className="shrink-0" />}
-                            <span>{group.name} ({group.items.length}):</span>
-                            {renderInlineReset()}
-                          </span>
-                          {renderFeatureChips(group.items)}
-                        </div>
-                      );
-                    })}
-                    {renderHiddenFooter(hiddenOnCardCount)}
-                  </div>
-                );
-              }
-
-              if (features.length > 0 && tools && tools.length > 0) {
-                const showFeatures = isCardComponentVisible("Features", selectedComponent, hiddenComponents);
-                const showTools = isCardComponentVisible("Tools", selectedComponent, hiddenComponents);
-                const hiddenOnCardCount =
-                  (isCardComponentHidden("Features", hiddenComponents) ? 1 : 0) +
-                  (isCardComponentHidden("Tools", hiddenComponents) ? 1 : 0);
-                if (!showFeatures && !showTools) {
-                  return renderEmptyFilterState(selectedComponent === "all" && hiddenOnCardCount > 0);
-                }
-                return (
-                  <div className="mt-3 pt-1 flex flex-col flex-1 space-y-8">
-                    {showFeatures && (
-                      <div className="flex flex-col">
-                        <span className="inline-flex items-center justify-center gap-1 text-[10px] font-normal tracking-wider text-muted-foreground mb-2 text-center shrink-0">
-                          <Puzzle size={11} className="shrink-0" />
-                          <span>Features ({features.length}):</span>
-                          {renderInlineReset()}
-                        </span>
-                        {renderFeatureChips(features)}
-                      </div>
-                    )}
-
-                    {showTools && (
-                      <div className="flex flex-col">
-                        <span className="inline-flex items-center justify-center gap-1 text-[10px] font-normal tracking-wider text-muted-foreground mb-2 text-center shrink-0">
-                          <Wrench size={11} className="shrink-0" />
-                          <span>Tools ({tools.length}):</span>
-                          {renderInlineReset()}
-                        </span>
-                        {renderFeatureChips(tools)}
-                      </div>
-                    )}
-                    {renderHiddenFooter(hiddenOnCardCount)}
-                  </div>
-                );
-              }
-
-              if (tools && tools.length > 0) {
-                const isHiddenTools = isCardComponentHidden("Tools", hiddenComponents);
-                if (!isCardComponentVisible("Tools", selectedComponent, hiddenComponents)) {
-                  return renderEmptyFilterState(selectedComponent === "all" && isHiddenTools);
-                }
-                return (
-                  <div className="mt-3 pt-1 flex flex-col flex-1">
-                    <span className="inline-flex items-center justify-center gap-1 text-[10px] font-normal tracking-wider text-muted-foreground mb-2 text-center shrink-0">
-                      <Wrench size={11} className="shrink-0" />
-                      <span>Tools ({tools.length}):</span>
-                      {renderInlineReset()}
-                    </span>
-                    {renderFeatureChips(tools)}
-                  </div>
-                );
-              }
-
-              if (!categoryGroups && features.length === 0 && (!tools || tools.length === 0) && shortDesc) {
-                if (selectedComponent !== "all") {
-                  return renderEmptyFilterState(false);
-                }
-                return (
-                  <div className="mt-3 pt-1 flex flex-col flex-1 justify-center">
-                    <p className="text-xs text-muted-foreground leading-relaxed line-clamp-4">
-                      {shortDesc}
-                    </p>
-                  </div>
-                );
-              }
-
-              const effectiveLabel = featureLabel || "Features";
-              const isHiddenEffective = isCardComponentHidden(effectiveLabel, hiddenComponents);
-              if (!isCardComponentVisible(effectiveLabel, selectedComponent, hiddenComponents)) {
-                return renderEmptyFilterState(selectedComponent === "all" && isHiddenEffective);
-              }
-              const LabelIcon = getComponentCategoryIcon(effectiveLabel) || Puzzle;
-              return (
-                <div className="mt-3 pt-1 flex flex-col flex-1">
-                  <span className="inline-flex items-center justify-center gap-1 text-[10px] font-normal tracking-wider text-muted-foreground mb-2 text-center shrink-0">
-                    <LabelIcon size={11} className="shrink-0" />
-                    <span>
-                      {featureLabel ? `${featureLabel} (${features.length}):` : `Features (${features.length}):`}
-                    </span>
-                    {renderInlineReset()}
-                  </span>
-                  {renderFeatureChips(features)}
-                </div>
-              );
-            })()}
+            {renderCardFooter(false)}
           </div>
 
-          <div className="pt-2 flex items-center justify-end text-xs shrink-0">
+          {/* Back Face (Warna icon app + tombol kembali di ujung bawah kanan persis Tools 100 MBA) */}
+          <div
+            className={`absolute inset-0 w-full h-full rounded-[28px] ${iconBg.className} p-4 shadow-lg border border-white/20 flex flex-col justify-end items-end overflow-hidden ${
+              isFlipped ? "pointer-events-auto" : "pointer-events-none"
+            }`}
+            style={{
+              ...iconBg.style,
+              backfaceVisibility: "hidden",
+              WebkitBackfaceVisibility: "hidden",
+              transform:
+                interactionConfig.axis === "x"
+                  ? `rotateX(${180 * interactionConfig.dir}deg)`
+                  : `rotateY(${180 * interactionConfig.dir}deg)`,
+            }}
+          >
             <button
               type="button"
               onClick={handleFlip}
-              className="p-1.5 rounded-xl border border-border/60 hover:border-border hover:bg-muted/60 text-muted-foreground hover:text-foreground transition-all cursor-pointer active:scale-95 shrink-0 flex items-center justify-center group/btn"
-              title="Lihat Related"
-              aria-label="Lihat Related"
+              className={`${kembaliBtnClass} !p-1.5 !rounded-xl justify-center shrink-0`}
+              title="Kembali"
+              aria-label="Kembali"
             >
-              <ArrowRight className="size-4 group-hover/btn:translate-x-0.5 transition-transform" />
+              <RotateCcw className="size-4 shrink-0" />
             </button>
           </div>
-        </div>
+        </motion.div>
+      </div>
 
-        {/* Back Face (Warna icon app + tombol kembali di ujung bawah kanan persis Tools 100 MBA) */}
-        <div
-          className={`absolute inset-0 w-full h-full rounded-[28px] ${iconBg.className} p-4 shadow-lg border border-white/20 flex flex-col justify-end items-end overflow-hidden ${
-            isFlipped ? "pointer-events-auto" : "pointer-events-none"
-          }`}
-          style={{
-            ...iconBg.style,
-            backfaceVisibility: "hidden",
-            WebkitBackfaceVisibility: "hidden",
-            transform:
-              interactionConfig.axis === "x"
-                ? `rotateX(${180 * interactionConfig.dir}deg)`
-                : `rotateY(${180 * interactionConfig.dir}deg)`,
-          }}
-        >
-          <button
-            type="button"
-            onClick={handleFlip}
-            className={`${kembaliBtnClass} !p-1.5 !rounded-xl justify-center shrink-0`}
-            title="Kembali"
-            aria-label="Kembali"
-          >
-            <RotateCcw className="size-4 shrink-0" />
-          </button>
-        </div>
-      </motion.div>
-    </div>
+      <ExpandedCardFloatingModal
+        isOpen={isExpanded}
+        onClose={closeExpand}
+        anchorRef={cardRef}
+        cardClassName="p-5 gap-4"
+        topRightAction={renderCornerMenu()}
+        header={renderCardHeader(true)}
+        footer={renderCardFooter(true)}
+      >
+        {renderCardBody(true)}
+      </ExpandedCardFloatingModal>
+    </>
   );
 }

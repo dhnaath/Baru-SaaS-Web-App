@@ -10,6 +10,8 @@ import {
 import { Task } from "../task-manager/types";
 import { CalendarEvent } from "../calendar/types";
 import { getRaw, setRaw } from "../../core/rawStorage";
+import { filterExactSeedRecords, DYNAMIC_RUNTIME_TIMESTAMP_FIELDS } from "../../core/legacySeed";
+import { LEGACY_PLANNER_SEED_FINGERPRINTS } from "./legacySeedFingerprints";
 
 const PLANNER_STORAGE_KEY = "aio_planner_data_v1";
 const TASK_STORAGE_KEY = "aio_task_manager_data_v1";
@@ -22,104 +24,49 @@ interface PlannerState {
   carryovers: Carryover[];
 }
 
-const DEFAULT_RITUALS: Ritual[] = [
-  {
-    id: "rit-1",
-    title: "Olahraga Pagi & Mobilitas Fisik",
-    recurrence: { type: "weekday" },
-    preferredStartTime: "07:30",
-    duration: 45,
-    isFixed: true,
-  },
-  {
-    id: "rit-2",
-    title: "Daily Standup & Triage Inbox",
-    recurrence: { type: "weekday" },
-    preferredStartTime: "09:00",
-    duration: 30,
-    isFixed: true,
-  },
-  {
-    id: "rit-3",
-    title: "Review Akhir Hari & Tinjauan Esok",
-    recurrence: { type: "weekday" },
-    preferredStartTime: "17:00",
-    duration: 30,
-    isFixed: false,
-  },
-];
+const DEFAULT_RITUALS: Ritual[] = [];
 
 const getTodayStr = () => new Date().toISOString().slice(0, 10);
 
 
-const DEFAULT_TIMEBLOCKS: TimeBlock[] = [
-  {
-    id: "tb-1",
-    sourceType: "ritual",
-    sourceId: "rit-2",
-    title: "Daily Standup & Triage Inbox",
-    startAt: `${getTodayStr()}T09:00:00`,
-    endAt: `${getTodayStr()}T09:30:00`,
-    status: "done",
-    dayPlanId: getTodayStr(),
-    createdAt: new Date().toISOString(),
-    updatedAt: new Date().toISOString(),
-  },
-  {
-    id: "tb-2",
-    sourceType: "task",
-    sourceId: "task-seed-1",
-    title: "Penyusunan Risalah Opini Hukum Klien",
-    startAt: `${getTodayStr()}T10:00:00`,
-    endAt: `${getTodayStr()}T12:00:00`,
-    status: "in_progress",
-    dayPlanId: getTodayStr(),
-    syncCompletion: true,
-    notes: "Fokus mendalam tanpa distraksi",
-    createdAt: new Date().toISOString(),
-    updatedAt: new Date().toISOString(),
-  },
-  {
-    id: "tb-3",
-    sourceType: "task",
-    sourceId: "task-seed-2",
-    title: "Audit Kertas Kerja & Verifikasi Bukti Transaksi",
-    startAt: `${getTodayStr()}T13:30:00`,
-    endAt: `${getTodayStr()}T15:30:00`,
-    status: "planned",
-    dayPlanId: getTodayStr(),
-    syncCompletion: true,
-    createdAt: new Date().toISOString(),
-    updatedAt: new Date().toISOString(),
-  },
-];
+const DEFAULT_TIMEBLOCKS: TimeBlock[] = [];
 
 export function usePlanner() {
   const [state, setState] = useState<PlannerState>(() => {
     try {
       const saved = getRaw(PLANNER_STORAGE_KEY);
       if (saved) {
-        return JSON.parse(saved);
+        const parsed = JSON.parse(saved) as Partial<PlannerState>;
+        const nextTimeBlocks = filterExactSeedRecords(Array.isArray(parsed.timeBlocks) ? parsed.timeBlocks : [], LEGACY_PLANNER_SEED_FINGERPRINTS.timeBlocks, DYNAMIC_RUNTIME_TIMESTAMP_FIELDS);
+        const survivingBlockIds = new Set(nextTimeBlocks.map((b) => b.id));
+        const nextRituals = filterExactSeedRecords(Array.isArray(parsed.rituals) ? parsed.rituals : [], LEGACY_PLANNER_SEED_FINGERPRINTS.rituals, DYNAMIC_RUNTIME_TIMESTAMP_FIELDS);
+        const nextDailyPlans: PlannerState["dailyPlans"] = {};
+        if (parsed.dailyPlans && typeof parsed.dailyPlans === "object") {
+          for (const [dateKey, plan] of Object.entries(parsed.dailyPlans)) {
+            if (!plan) continue;
+            const isExactSeedPlan =
+              plan.status === "committed" &&
+              plan.capacity?.availableMinutes === 480 &&
+              plan.capacity?.allocatedMinutes === 270 &&
+              plan.capacity?.remainingMinutes === 210 &&
+              Array.isArray(plan.timeBlocks) &&
+              plan.timeBlocks.every((id) => !survivingBlockIds.has(id) && Boolean(LEGACY_PLANNER_SEED_FINGERPRINTS.timeBlocks[id]));
+            if (!isExactSeedPlan) nextDailyPlans[dateKey] = plan;
+          }
+        }
+        return {
+          timeBlocks: nextTimeBlocks,
+          dailyPlans: nextDailyPlans,
+          rituals: nextRituals,
+          carryovers: Array.isArray(parsed.carryovers) ? parsed.carryovers : [],
+        };
       }
     } catch (e) {
       console.error("Failed to load planner state", e);
     }
     return {
       timeBlocks: DEFAULT_TIMEBLOCKS,
-      dailyPlans: {
-        [getTodayStr()]: {
-          id: `dp-${getTodayStr()}`,
-          date: getTodayStr(),
-          timeBlocks: DEFAULT_TIMEBLOCKS.map((t) => t.id),
-          capacity: {
-            date: getTodayStr(),
-            availableMinutes: 480,
-            allocatedMinutes: 270,
-            remainingMinutes: 210,
-          },
-          status: "committed",
-        },
-      },
+      dailyPlans: {},
       rituals: DEFAULT_RITUALS,
       carryovers: [],
     };

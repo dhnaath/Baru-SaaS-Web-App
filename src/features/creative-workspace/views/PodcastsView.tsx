@@ -1,4 +1,6 @@
 import React, { useState, useEffect, useMemo } from "react";
+import { loadSanitizedLocalCollection } from "@/core/legacySeed";
+import { LEGACY_CREATIVE_WORKSPACE_SEED_FINGERPRINTS } from "../legacySeedFingerprints";
 import {
   Podcast,
   Play,
@@ -30,100 +32,10 @@ export interface PodcastEpisode {
   isBookmarked: boolean;
 }
 
-const INITIAL_EPISODES: PodcastEpisode[] = [
-  {
-    id: "pod-1",
-    title: "Navigating Strategic Uncertainty & Corporate Agility",
-    showName: "McKinsey on Strategy",
-    host: "Michael Birshan & Sean Brown",
-    duration: "34 mnt",
-    durationSeconds: 2040,
-    category: "Strategi",
-    coverUrl: "https://images.unsplash.com/photo-1590602847861-f357a9332bbc?auto=format&fit=crop&w=600&q=80",
-    description: "Bagaimana pemimpin perusahaan merespons disrupsi geopolitik dan mengalokasikan modal secara fleksibel di era ketidakpastian tinggi.",
-    date: "17 Sep 2026",
-    isBookmarked: true,
-  },
-  {
-    id: "pod-2",
-    title: "Deep Dive: Valuasi & Dinamika Akuisisi Teknologi Modern",
-    showName: "Acquired Podcast",
-    host: "Ben Gilbert & David Rosenthal",
-    duration: "78 mnt",
-    durationSeconds: 4680,
-    category: "M&A & Finansial",
-    coverUrl: "https://images.unsplash.com/photo-1478737270239-2f02b77fc618?auto=format&fit=crop&w=600&q=80",
-    description: "Studi kasus komprehensif struktur transaksi M&A, sinergi operasional pasca akuisisi, dan rasio multiplier valuasi industri.",
-    date: "14 Sep 2026",
-    isBookmarked: false,
-  },
-  {
-    id: "pod-3",
-    title: "Masa Depan Transformasi Industri & Manufaktur Berkelanjutan",
-    showName: "Endgame with Gita Wirjawan",
-    host: "Gita Wirjawan",
-    duration: "62 mnt",
-    durationSeconds: 3720,
-    category: "Ekonomi",
-    coverUrl: "https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fit=crop&w=600&q=80",
-    description: "Diskusi mendalam mengenai reindustrialisasi Indonesia, transisi energi hijau, dan kesiapan talenta di pasar global.",
-    date: "11 Sep 2026",
-    isBookmarked: true,
-  },
-  {
-    id: "pod-4",
-    title: "The Architecture of High-Performing Engineering Teams",
-    showName: "a16z Podcast",
-    host: "Steph Smith",
-    duration: "45 mnt",
-    durationSeconds: 2700,
-    category: "Teknologi",
-    coverUrl: "https://images.unsplash.com/photo-1550751827-4bd374c3f58b?auto=format&fit=crop&w=600&q=80",
-    description: "Praktik terbaik membangun budaya engineering berskala besar, otomatisasi workflow, dan efisiensi deployment microservices.",
-    date: "08 Sep 2026",
-    isBookmarked: false,
-  },
-  {
-    id: "pod-5",
-    title: "Decision Making Under Pressure: Insights from Master Tacticians",
-    showName: "The Knowledge Project",
-    host: "Shane Parrish",
-    duration: "52 mnt",
-    durationSeconds: 3120,
-    category: "Leadership",
-    coverUrl: "https://images.unsplash.com/photo-1519389950473-47ba0277781c?auto=format&fit=crop&w=600&q=80",
-    description: "Mengembangkan mental models untuk memitigasi cognitive bias saat mengambil keputusan risiko tinggi dalam konsultansi eksekutif.",
-    date: "03 Sep 2026",
-    isBookmarked: false,
-  },
-  {
-    id: "pod-6",
-    title: "Supply Chain Resilience & Geoeconomic Shifts",
-    showName: "HBR IdeaCast",
-    host: "Alison Beard & Curt Nickisch",
-    duration: "38 mnt",
-    durationSeconds: 2280,
-    category: "Strategi",
-    coverUrl: "https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?auto=format&fit=crop&w=600&q=80",
-    description: "Langkah proaktif diversifikasi rantai pasok global dan strategi mitigasi risiko kenaikan freight rate maritim.",
-    date: "29 Agu 2026",
-    isBookmarked: false,
-  },
-];
+const INITIAL_EPISODES: PodcastEpisode[] = [];
 
 export function PodcastsView() {
-  const [episodes, setEpisodes] = useState<PodcastEpisode[]>(() => {
-    try {
-      const saved = localStorage.getItem("aio_podcasts_v1");
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
-      }
-    } catch {
-      // fallback
-    }
-    return INITIAL_EPISODES;
-  });
+  const [episodes, setEpisodes] = useState<PodcastEpisode[]>(() => loadSanitizedLocalCollection<PodcastEpisode>("aio_podcasts_v1", LEGACY_CREATIVE_WORKSPACE_SEED_FINGERPRINTS.episodes));
 
   const [currentTrackId, setCurrentTrackId] = useState<string>(episodes[0]?.id || "pod-1");
   const [isPlaying, setIsPlaying] = useState<boolean>(false);

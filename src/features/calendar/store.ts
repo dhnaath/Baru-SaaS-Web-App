@@ -1,5 +1,7 @@
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { getRaw, setRaw } from "../../core/rawStorage";
+import { filterExactSeedRecords, filterExactSeedRecordsByKey, DYNAMIC_RUNTIME_TIMESTAMP_FIELDS } from "../../core/legacySeed";
+import { LEGACY_CALENDAR_SEED_FINGERPRINTS } from "./legacySeedFingerprints";
 import {
   CalendarContainer,
   CalendarEvent,
@@ -68,116 +70,23 @@ const makeIso = (dayOffset: number, hour: number, minute: number = 0) => {
   return d.toISOString();
 };
 
-const DEFAULT_EVENTS: CalendarEvent[] = [
-  {
-    id: "ev-1",
-    title: "Weekly Alignment & Status Konsultan Partner",
-    description: "Evaluasi mingguan progres portofolio audit korporasi dan restrukturisasi klien.",
-    calendarId: "cal-work",
-    startAt: makeIso(0, 9, 30),
-    endAt: makeIso(0, 10, 45),
-    location: "Ruang Rapat Utama & Google Meet",
-    status: "confirmed",
-    visibility: "default",
-    color: "#2563eb",
-    participants: [
-      { id: "p-1", eventId: "ev-1", userId: "u-1", name: "Partner Eksekutif", email: "partner@firm.co.id", role: "organizer", rsvpStatus: "accepted" },
-      { id: "p-2", eventId: "ev-1", userId: "u-2", name: "Senior Auditor Budi", email: "budi@firm.co.id", role: "required", rsvpStatus: "accepted" },
-      { id: "p-3", eventId: "ev-1", userId: "u-3", name: "Konsultan Hukum", email: "legal@firm.co.id", role: "optional", rsvpStatus: "tentative" },
-    ],
-    exceptions: [],
-    reminders: [
-      { id: "r-1", eventId: "ev-1", offsetMinutes: 15, channel: "in_app", status: "pending" },
-    ],
-    recurrence: {
-      type: "weekly",
-      interval: 1,
-      daysOfWeek: [new Date().getDay()],
-    },
-    createdAt: new Date(Date.now() - 7 * 86400000).toISOString(),
-    updatedAt: new Date().toISOString(),
-  },
-  {
-    id: "ev-2",
-    title: "Presentasi Executive Board: Laporan Tata Kelola PT Mandiri",
-    description: "Penyampaian temuan awal dan rekomendasi perbaikan kepatuhan kepada Direksi.",
-    calendarId: "cal-project",
-    startAt: makeIso(1, 14, 0),
-    endAt: makeIso(1, 16, 0),
-    location: "Menara Sudirman Lantai 22, Jakarta",
-    status: "confirmed",
-    visibility: "public",
-    color: "#059669",
-    participants: [
-      { id: "p-4", eventId: "ev-2", userId: "u-1", name: "Partner Eksekutif", email: "partner@firm.co.id", role: "organizer", rsvpStatus: "accepted" },
-      { id: "p-5", eventId: "ev-2", userId: "u-client", name: "Dewan Direksi Klien", email: "board@klien.co.id", role: "required", rsvpStatus: "accepted" },
-    ],
-    exceptions: [],
-    reminders: [
-      { id: "r-2", eventId: "ev-2", offsetMinutes: 60, channel: "email", status: "pending" },
-    ],
-    createdAt: new Date().toISOString(),
-    updatedAt: new Date().toISOString(),
-  },
-  {
-    id: "ev-3",
-    title: "Fokus Mandiri: Penulisan Opini Hukum Finansial",
-    description: "Sesi waktu fokus tanpa gangguan untuk finalisasi risalah opini hukum.",
-    calendarId: "cal-personal",
-    startAt: makeIso(2, 10, 0),
-    endAt: makeIso(2, 12, 0),
-    status: "confirmed",
-    visibility: "private",
-    color: "#8b5cf6",
-    participants: [],
-    exceptions: [],
-    reminders: [],
-    createdAt: new Date().toISOString(),
-    updatedAt: new Date().toISOString(),
-  },
-  {
-    id: "ev-holiday",
-    title: "Cuti Bersama / Libur Nasional Kalender",
-    calendarId: "cal-holidays",
-    startAt: makeIso(5, 0, 0),
-    endAt: makeIso(5, 23, 59),
-    allDay: true,
-    status: "confirmed",
-    visibility: "public",
-    color: "#d97706",
-    participants: [],
-    exceptions: [],
-    reminders: [],
-    createdAt: new Date().toISOString(),
-    updatedAt: new Date().toISOString(),
-  },
-];
+const DEFAULT_EVENTS: CalendarEvent[] = [];
 
-const DEFAULT_AVAILABILITY: AvailabilitySlot[] = [
-  {
-    userId: "u-1",
-    userName: "Partner Eksekutif",
-    dayOfWeek: [1, 2, 3, 4, 5],
-    startTime: "09:00",
-    endTime: "17:00",
-    timezone: "Asia/Jakarta",
-  },
-  {
-    userId: "u-2",
-    userName: "Senior Auditor Budi",
-    dayOfWeek: [1, 2, 3, 4, 5],
-    startTime: "08:30",
-    endTime: "16:30",
-    timezone: "Asia/Jakarta",
-  },
-];
+const DEFAULT_AVAILABILITY: AvailabilitySlot[] = [];
 
 export function useCalendar() {
   const [state, setState] = useState<CalendarState>(() => {
     try {
       const saved = getRaw(CALENDAR_STORAGE_KEY);
       if (saved) {
-        return JSON.parse(saved);
+        const parsed = JSON.parse(saved) as Partial<CalendarState>;
+        const calIgnored = new Set([...DYNAMIC_RUNTIME_TIMESTAMP_FIELDS, "daysOfWeek"]);
+        return {
+          calendars: Array.isArray(parsed.calendars) ? parsed.calendars : DEFAULT_CALENDARS,
+          events: filterExactSeedRecords(Array.isArray(parsed.events) ? parsed.events : [], LEGACY_CALENDAR_SEED_FINGERPRINTS.events, calIgnored),
+          availability: filterExactSeedRecordsByKey(Array.isArray(parsed.availability) ? parsed.availability : [], (a) => a.userId, LEGACY_CALENDAR_SEED_FINGERPRINTS.availability, DYNAMIC_RUNTIME_TIMESTAMP_FIELDS),
+          hiddenExternalRefs: Array.isArray(parsed.hiddenExternalRefs) ? parsed.hiddenExternalRefs : [],
+        };
       }
     } catch (e) {
       console.error("Failed to load calendar state", e);

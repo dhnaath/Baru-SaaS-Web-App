@@ -1,4 +1,6 @@
 import React, { useState, useEffect, useMemo, useRef } from "react";
+import { loadSanitizedLocalCollection } from "@/core/legacySeed";
+import { LEGACY_PERSONAL_VIEWS_SEED_FINGERPRINTS } from "./legacyViewsSeedFingerprints";
 import {
   Key,
   Plus,
@@ -46,68 +48,7 @@ const CATEGORIES = [
   "Lainnya",
 ] as const;
 
-const INITIAL_PASSWORDS: PasswordItem[] = [
-  {
-    id: "pwd-1",
-    title: "KlikBCA Bisnis Corporate",
-    category: "Finansial / Perbankan",
-    username: "CORP_DIGITAL_01",
-    password: "Bca#Secure2026!Str",
-    url: "https://klikbca.com",
-    notes: "Gunakan token key BCA untuk otorisasi transfer batch payroll setiap tanggal 25.",
-    isFavorite: true,
-    tags: ["Prioritas", "Banking"],
-    updatedAt: "2026-03-01",
-  },
-  {
-    id: "pwd-2",
-    title: "Google Workspace Superadmin",
-    category: "Email & Akun Kerja",
-    username: "admin@perusahaan.co.id",
-    password: "GSuite$Enterprise99#",
-    url: "https://admin.google.com",
-    notes: "Pengelolaan user email konsultan, shared drive tim, dan lisensi Google Meet.",
-    isFavorite: true,
-    tags: ["Admin", "2FA"],
-    updatedAt: "2026-02-15",
-  },
-  {
-    id: "pwd-3",
-    title: "Cloud Infrastructure & Database Console",
-    category: "Server & Cloud",
-    username: "ops-cloud@devteam.id",
-    password: "K8s-CloudCluster*2026",
-    url: "https://console.cloud.google.com",
-    notes: "Akses cluster staging dan production database PostgreSQL Cloud SQL.",
-    isFavorite: false,
-    tags: ["DevOps", "Production"],
-    updatedAt: "2026-03-10",
-  },
-  {
-    id: "pwd-4",
-    title: "GitHub Corporate Organization",
-    category: "Server & Cloud",
-    username: "lead-architect",
-    password: "GhP_99xSecureCodeRepo#",
-    url: "https://github.com",
-    notes: "Personal access token dengan hak akses repo privat dan CI/CD deployment action.",
-    isFavorite: true,
-    tags: ["Code", "Dev"],
-    updatedAt: "2026-02-28",
-  },
-  {
-    id: "pwd-5",
-    title: "Portal Klien Enterprise Hub",
-    category: "Klien & Portal",
-    username: "consultant.lead@clientportal.com",
-    password: "ClientHub2026@Pass!",
-    url: "https://portal.clientos.internal",
-    notes: "Akses verifikasi laporan bulanan dan modul tanda tangan dokumen kontrak klien.",
-    isFavorite: false,
-    tags: ["ClientOS"],
-    updatedAt: "2026-03-05",
-  },
-];
+const INITIAL_PASSWORDS: PasswordItem[] = [];
 
 const STORAGE_KEY = "wira_passwords_vault_v2";
 
@@ -151,15 +92,7 @@ function generateRandomPassword(length: number, useUpper: boolean, useLower: boo
 }
 
 export function PasswordsView() {
-  const [passwords, setPasswords] = useState<PasswordItem[]>(() => {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      if (saved) return JSON.parse(saved);
-    } catch {
-      // ignore
-    }
-    return INITIAL_PASSWORDS;
-  });
+  const [passwords, setPasswords] = useState<PasswordItem[]>(() => loadSanitizedLocalCollection<PasswordItem>(STORAGE_KEY, LEGACY_PERSONAL_VIEWS_SEED_FINGERPRINTS.passwords));
 
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedCategory, setSelectedCategory] = useState<string>("Semua");

@@ -1,4 +1,6 @@
 import React, { useState, useEffect } from "react";
+import { loadSanitizedLocalCollection } from "@/core/legacySeed";
+import { LEGACY_PERSONAL_VIEWS_SEED_FINGERPRINTS } from "./legacyViewsSeedFingerprints";
 import {
   Heart,
   Activity,
@@ -79,205 +81,11 @@ export interface BiomarkerLabRecord {
   doctorNote: string;
 }
 
-const INITIAL_SUPPLEMENTS: SupplementItem[] = [
-  // Pagi
-  {
-    id: "sup-1",
-    name: "Omega-3 Ultra EPA/DHA",
-    dosage: "2,000 mg (1200mg EPA / 600mg DHA)",
-    timing: "Pagi (Fokus & Otak)",
-    purpose: "Fluiditas membran neuron, fokus eksekutif, dan regulasi inflamasi vaskular.",
-    takenToday: true,
-  },
-  {
-    id: "sup-2",
-    name: "Vitamin D3 (5000 IU) + K2 (MK-7 100mcg)",
-    dosage: "1 Kapsul Softgel",
-    timing: "Pagi (Fokus & Otak)",
-    purpose: "Kekebalan imun, modulasi suasana hati, dan penyerapan kalsium ke jaringan tulang.",
-    takenToday: true,
-  },
-  {
-    id: "sup-3",
-    name: "Organic Lion's Mane Extract (Hericium erinaceus)",
-    dosage: "1,000 mg (Standar 30% Polisakarida)",
-    timing: "Pagi (Fokus & Otak)",
-    purpose: "Merangsang NGF (Nerve Growth Factor) untuk retensi memori dan kejernihan berpikir.",
-    takenToday: true,
-  },
-  // Siang
-  {
-    id: "sup-4",
-    name: "CoQ10 Ubiquinol High-Bioavailability",
-    dosage: "100 mg",
-    timing: "Siang (Mitokondria & Energi)",
-    purpose: "Dukungan sintesis energi seluler (ATP) di jantung dan pencegahan brain fog siang hari.",
-    takenToday: false,
-  },
-  {
-    id: "sup-5",
-    name: "Magnesium Malate",
-    dosage: "200 mg Elemental",
-    timing: "Siang (Mitokondria & Energi)",
-    purpose: "Mengurangi rasa tegang otot dan membantu siklus asam sitrat penghasil tenaga.",
-    takenToday: false,
-  },
-  // Malam
-  {
-    id: "sup-6",
-    name: "Magnesium Bisglycinate Chelate",
-    dosage: "300 mg",
-    timing: "Malam (Sleep & Recovery)",
-    purpose: "Mengaktifkan reseptor parasimpatik (GABA) untuk memicu deep slow-wave sleep.",
-    takenToday: false,
-  },
-  {
-    id: "sup-7",
-    name: "Suntheanine® L-Theanine",
-    dosage: "200 mg",
-    timing: "Malam (Sleep & Recovery)",
-    purpose: "Menurunkan detak jantung istirahat dan menenangkan gelombang pikiran sebelum tidur.",
-    takenToday: false,
-  },
-];
+const INITIAL_SUPPLEMENTS: SupplementItem[] = [];
 
-const INITIAL_HEALTH_LOGS: DailyHealthLog[] = [
-  {
-    id: "log-1",
-    date: "19 Sep 2026",
-    sleepHours: 7.7,
-    sleepScore: 89,
-    restingHeartRate: 57,
-    bloodPressure: "118/76",
-    weightKg: 71.4,
-    energyLevel: 9,
-    stressLevel: 3,
-    notes: "Tidur sangat nyenyak setelah peregangan malam. Bangun segar tanpa alarm, fokus siap negosiasi.",
-  },
-  {
-    id: "log-2",
-    date: "18 Sep 2026",
-    sleepHours: 7.2,
-    sleepScore: 84,
-    restingHeartRate: 59,
-    bloodPressure: "120/78",
-    weightKg: 71.6,
-    energyLevel: 8,
-    stressLevel: 4,
-    notes: "Rapat maraton sampai sore. Konsumsi air tercukupi 3 liter, tidak ada sakit kepala.",
-  },
-  {
-    id: "log-3",
-    date: "17 Sep 2026",
-    sleepHours: 6.8,
-    sleepScore: 78,
-    restingHeartRate: 62,
-    bloodPressure: "122/80",
-    weightKg: 71.8,
-    energyLevel: 7,
-    stressLevel: 6,
-    notes: "Sedikit jetlag pasca perjalanan dinas singkat. Mengambil sesi Zone 2 cardio untuk detoks.",
-  },
-];
+const INITIAL_HEALTH_LOGS: DailyHealthLog[] = [];
 
-const INITIAL_LAB_RECORDS: BiomarkerLabRecord[] = [
-  {
-    id: "mcu-1",
-    testName: "Glukosa Darah Puasa (Fasting Glucose)",
-    category: "Metabolik & Gula",
-    resultValue: "84",
-    unit: "mg/dL",
-    referenceRange: "70 - 99",
-    status: "Optimal",
-    testDate: "10 Agustus 2026",
-    labLocation: "Prodia Executive Health Centre Jakarta",
-    doctorNote: "Sensitivitas insulin sangat tinggi, pertahankan pola makan rendah gula olahan.",
-  },
-  {
-    id: "mcu-2",
-    testName: "Hemoglobin A1c (HbA1c)",
-    category: "Metabolik & Gula",
-    resultValue: "5.1",
-    unit: "%",
-    referenceRange: "< 5.7",
-    status: "Optimal",
-    testDate: "10 Agustus 2026",
-    labLocation: "Prodia Executive Health Centre Jakarta",
-    doctorNote: "Kontrol glikemik jangka panjang sangat prima.",
-  },
-  {
-    id: "mcu-3",
-    testName: "Kolesterol LDL (Direk)",
-    category: "Profil Lipid",
-    resultValue: "88",
-    unit: "mg/dL",
-    referenceRange: "< 100",
-    status: "Optimal",
-    testDate: "10 Agustus 2026",
-    labLocation: "Prodia Executive Health Centre Jakarta",
-    doctorNote: "Rasio vaskular sehat, partikel plak kardiovaskular rendah.",
-  },
-  {
-    id: "mcu-4",
-    testName: "Kolesterol HDL",
-    category: "Profil Lipid",
-    resultValue: "68",
-    unit: "mg/dL",
-    referenceRange: "> 50",
-    status: "Optimal",
-    testDate: "10 Agustus 2026",
-    labLocation: "Prodia Executive Health Centre Jakarta",
-    doctorNote: "Proteksi kardiopulmoner tinggi berkat rutin kardio Zone 2.",
-  },
-  {
-    id: "mcu-5",
-    testName: "Trigliserida",
-    category: "Profil Lipid",
-    resultValue: "76",
-    unit: "mg/dL",
-    referenceRange: "< 150",
-    status: "Optimal",
-    testDate: "10 Agustus 2026",
-    labLocation: "Prodia Executive Health Centre Jakarta",
-    doctorNote: "Profil metabolisme lemak sangat bersih.",
-  },
-  {
-    id: "mcu-6",
-    testName: "25-Hydroxy Vitamin D",
-    category: "Hormon & Vitamin",
-    resultValue: "64",
-    unit: "ng/mL",
-    referenceRange: "40 - 80 (Optimal)",
-    status: "Optimal",
-    testDate: "10 Agustus 2026",
-    labLocation: "Prodia Executive Health Centre Jakarta",
-    doctorNote: "Tingkat vitamin D dalam rentang longevity optimal berkat suplemen D3+K2.",
-  },
-  {
-    id: "mcu-7",
-    testName: "hs-CRP (High-Sensitivity C-Reactive Protein)",
-    category: "Hormon & Vitamin",
-    resultValue: "0.38",
-    unit: "mg/L",
-    referenceRange: "< 1.0 (Risiko Rendah)",
-    status: "Optimal",
-    testDate: "10 Agustus 2026",
-    labLocation: "Prodia Executive Health Centre Jakarta",
-    doctorNote: "Inflamasi sistemik tubuh sangat minim.",
-  },
-  {
-    id: "mcu-8",
-    testName: "Estimasi GFR (eGFR) Ginjal",
-    category: "Fungsi Organ & Ginjal",
-    resultValue: "104",
-    unit: "mL/min/1.73m²",
-    referenceRange: "> 90",
-    status: "Optimal",
-    testDate: "10 Agustus 2026",
-    labLocation: "Prodia Executive Health Centre Jakarta",
-    doctorNote: "Filtrasi ginjal sangat baik didukung hidrasi 3 liter per hari.",
-  },
-];
+const INITIAL_LAB_RECORDS: BiomarkerLabRecord[] = [];
 
 export function HealthView() {
   const routerState = useRouterState();
@@ -337,42 +145,21 @@ export function HealthView() {
   };
 
   // Daily Logs State
-  const [logs, setLogs] = useState<DailyHealthLog[]>(() => {
-    try {
-      const saved = localStorage.getItem("aio_executive_health_logs");
-      return saved ? JSON.parse(saved) : INITIAL_HEALTH_LOGS;
-    } catch {
-      return INITIAL_HEALTH_LOGS;
-    }
-  });
+  const [logs, setLogs] = useState<DailyHealthLog[]>(() => loadSanitizedLocalCollection<DailyHealthLog>("aio_executive_health_logs", LEGACY_PERSONAL_VIEWS_SEED_FINGERPRINTS.healthLogs));
 
   // Supplements State
-  const [supplements, setSupplements] = useState<SupplementItem[]>(() => {
-    try {
-      const saved = localStorage.getItem("aio_executive_supplements");
-      return saved ? JSON.parse(saved) : INITIAL_SUPPLEMENTS;
-    } catch {
-      return INITIAL_SUPPLEMENTS;
-    }
-  });
+  const [supplements, setSupplements] = useState<SupplementItem[]>(() => loadSanitizedLocalCollection<SupplementItem>("aio_executive_supplements", LEGACY_PERSONAL_VIEWS_SEED_FINGERPRINTS.supplements));
 
   // Biomarkers State
-  const [labRecords, setLabRecords] = useState<BiomarkerLabRecord[]>(() => {
-    try {
-      const saved = localStorage.getItem("aio_executive_mcu_records");
-      return saved ? JSON.parse(saved) : INITIAL_LAB_RECORDS;
-    } catch {
-      return INITIAL_LAB_RECORDS;
-    }
-  });
+  const [labRecords, setLabRecords] = useState<BiomarkerLabRecord[]>(() => loadSanitizedLocalCollection<BiomarkerLabRecord>("aio_executive_mcu_records", LEGACY_PERSONAL_VIEWS_SEED_FINGERPRINTS.labRecords));
 
   // Hydration State (stored in ml, target 3000ml)
   const [hydrationMl, setHydrationMl] = useState<number>(() => {
     try {
       const saved = localStorage.getItem("aio_executive_hydration_today");
-      return saved ? Number(saved) : 2250;
+      return saved ? Number(saved) : 0;
     } catch {
-      return 2250;
+      return 0;
     }
   });
 
@@ -498,21 +285,13 @@ export function HealthView() {
     setLogs((prev) => prev.filter((l) => l.id !== id));
   };
 
-  // Latest log data
-  const latestLog = logs[0] || {
-    sleepHours: 7.5,
-    sleepScore: 85,
-    restingHeartRate: 58,
-    bloodPressure: "118/76",
-    weightKg: 71.5,
-    energyLevel: 8,
-    stressLevel: 3,
-  };
+  // Latest log data (tanpa angka dummy ketika catatan masih kosong)
+  const latestLog = logs[0] ?? null;
 
   // Supplement completion stats
   const takenSupplementsCount = supplements.filter((s) => s.takenToday).length;
   const supplementsPct =
-    supplements.length > 0 ? Math.round((takenSupplementsCount / supplements.length) * 100) : 100;
+    supplements.length > 0 ? Math.round((takenSupplementsCount / supplements.length) * 100) : 0;
 
   return (
     <div className="w-full max-w-7xl mx-auto space-y-8 pb-16">
@@ -559,9 +338,11 @@ export function HealthView() {
               Kualitas Tidur Semalam
             </span>
             <div className="flex items-baseline gap-2 mt-1">
-              <span className="text-2xl font-bold text-foreground">{latestLog.sleepScore}/100</span>
+              <span className="text-2xl font-bold text-foreground">
+                {latestLog ? `${latestLog.sleepScore}/100` : "—"}
+              </span>
               <span className="text-xs text-emerald-600 dark:text-emerald-400 font-medium">
-                {latestLog.sleepHours} jam
+                {latestLog ? `${latestLog.sleepHours} jam` : "Belum dicatat"}
               </span>
             </div>
           </div>
@@ -577,8 +358,12 @@ export function HealthView() {
               Resting Heart Rate (RHR)
             </span>
             <div className="flex items-baseline gap-2 mt-1">
-              <span className="text-2xl font-bold text-foreground">{latestLog.restingHeartRate}</span>
-              <span className="text-xs text-muted-foreground">bpm (Optimal)</span>
+              <span className="text-2xl font-bold text-foreground">
+                {latestLog ? latestLog.restingHeartRate : "—"}
+              </span>
+              <span className="text-xs text-muted-foreground">
+                {latestLog ? "bpm" : "Belum dicatat"}
+              </span>
             </div>
           </div>
           <div className="w-10 h-10 rounded-full bg-rose-500/10 text-rose-600 dark:text-rose-400 flex items-center justify-center">
@@ -593,8 +378,12 @@ export function HealthView() {
               Tekanan Darah (BP)
             </span>
             <div className="flex items-baseline gap-2 mt-1">
-              <span className="text-2xl font-bold text-foreground">{latestLog.bloodPressure}</span>
-              <span className="text-xs text-muted-foreground">mmHg</span>
+              <span className="text-2xl font-bold text-foreground">
+                {latestLog ? latestLog.bloodPressure : "—"}
+              </span>
+              <span className="text-xs text-muted-foreground">
+                {latestLog ? "mmHg" : "Belum dicatat"}
+              </span>
             </div>
           </div>
           <div className="w-10 h-10 rounded-full bg-blue-500/10 text-blue-600 dark:text-blue-400 flex items-center justify-center">
@@ -609,8 +398,12 @@ export function HealthView() {
               Cognitive Energy Score
             </span>
             <div className="flex items-baseline gap-2 mt-1">
-              <span className="text-2xl font-bold text-foreground">{latestLog.energyLevel}/10</span>
-              <span className="text-xs text-muted-foreground">Stres: {latestLog.stressLevel}/10</span>
+              <span className="text-2xl font-bold text-foreground">
+                {latestLog ? `${latestLog.energyLevel}/10` : "—"}
+              </span>
+              <span className="text-xs text-muted-foreground">
+                {latestLog ? `Stres: ${latestLog.stressLevel}/10` : "Belum dicatat"}
+              </span>
             </div>
           </div>
           <div className="w-10 h-10 rounded-full bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center">

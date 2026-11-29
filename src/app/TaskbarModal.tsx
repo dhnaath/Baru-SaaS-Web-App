@@ -21,6 +21,11 @@ import { ProgressiveBlur } from "@/components/ProgressiveBlur";
 import { useProgressiveBlurSetting } from "@/hooks/useProgressiveBlurSetting";
 import { getUnifiedWorkspaces, getUnifiedWorkspaceById } from "@/core/taxonomy";
 import { getRaw, setRaw } from "../core/rawStorage";
+import {
+  DYNAMIC_RUNTIME_TIMESTAMP_FIELDS,
+  loadSanitizedLocalCollection,
+} from "../core/legacySeed";
+import { LEGACY_TASKBAR_SEED_FINGERPRINTS } from "./legacyTaskbarSeedFingerprints";
 
 interface TaskbarModalProps {
   isOpen: boolean;
@@ -46,34 +51,25 @@ interface QuickTask {
 
 const STORAGE_TASKBAR_TASKS = "aio_taskbar_active_tasks";
 
-const DEFAULT_TASKS: QuickTask[] = [
-  { id: "1", text: "Tinjau alokasi aset kuartal ini", completed: false, createdAt: Date.now() - 3600000 },
-  { id: "2", text: "Finalisasi rencana strategis Mini MBA", completed: true, createdAt: Date.now() - 7200000 },
-  { id: "3", text: "Perbarui notula rapat mitra eksternal", completed: false, createdAt: Date.now() - 1800000 },
-];
+const DEFAULT_TASKS: QuickTask[] = [];
 
 export function TaskbarModal({ isOpen, onClose }: TaskbarModalProps) {
   const navigate = useNavigate();
   const { config: blurConfig, blurLevels } = useProgressiveBlurSetting();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
-
   const [activeTab, setActiveTab] = useState<"switcher" | "tasks">("switcher");
   const [newTaskInput, setNewTaskInput] = useState("");
   const [activeMode, setActiveMode] = useState<string>("personal");
 
-  // Load quick tasks from localStorage
-  const [tasks, setTasks] = useState<QuickTask[]>(() => {
-    try {
-      const saved = getRaw(STORAGE_TASKBAR_TASKS);
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed)) return parsed;
-      }
-      return DEFAULT_TASKS;
-    } catch {
-      return DEFAULT_TASKS;
-    }
-  });
+  // Load quick tasks from localStorage (empty by default, purging only exact untouched legacy seeds)
+  const [tasks, setTasks] = useState<QuickTask[]>(() =>
+    loadSanitizedLocalCollection<QuickTask>(
+      STORAGE_TASKBAR_TASKS,
+      LEGACY_TASKBAR_SEED_FINGERPRINTS.tasks,
+      DYNAMIC_RUNTIME_TIMESTAMP_FIELDS,
+      getRaw,
+    )
+  );
 
   useEffect(() => {
     try {

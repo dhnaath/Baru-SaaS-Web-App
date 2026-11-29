@@ -1,4 +1,6 @@
 import React, { useState, useEffect, useMemo } from "react";
+import { loadSanitizedLocalCollection } from "@/core/legacySeed";
+import { LEGACY_CREATIVE_WORKSPACE_SEED_FINGERPRINTS } from "../legacySeedFingerprints";
 import {
   Film,
   Star,
@@ -24,100 +26,10 @@ export interface MovieItem {
   runtime: string;
 }
 
-const INITIAL_MOVIES: MovieItem[] = [
-  {
-    id: "mov-1",
-    title: "The Big Short",
-    year: 2015,
-    genre: "Bisnis & Keuangan",
-    status: "Selesai",
-    rating: 9.2,
-    posterUrl: "https://images.unsplash.com/photo-1518186285589-2f7649de83e0?auto=format&fit=crop&w=600&q=80",
-    director: "Adam McKay",
-    platform: "Netflix",
-    takeaway: "Pelajaran krusial mengenai bahaya instrumen derivatif berleveraged tinggi (CDO), insentif agen pemeringkat yang cacat, dan pentingnya audit independen.",
-    runtime: "130 mnt",
-  },
-  {
-    id: "mov-2",
-    title: "Succession (Series)",
-    year: 2023,
-    genre: "Drama Korporat",
-    status: "Selesai",
-    rating: 9.5,
-    posterUrl: "https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=600&q=80",
-    director: "Jesse Armstrong",
-    platform: "HBO Max",
-    takeaway: "Dinamika perebutan kekuasaan dewan komisaris, strategi pertahanan hostile takeover, dan kerentanan tata kelola bisnis keluarga berskala konglomerasi.",
-    runtime: "4 Season",
-  },
-  {
-    id: "mov-3",
-    title: "Margin Call",
-    year: 2011,
-    genre: "Bisnis & Keuangan",
-    status: "Selesai",
-    rating: 8.8,
-    posterUrl: "https://images.unsplash.com/photo-1611974789855-9c2a0a7236a3?auto=format&fit=crop&w=600&q=80",
-    director: "J.C. Chandor",
-    platform: "Prime Video",
-    takeaway: "Keputusan etika 24 jam sebelum keruntuhan bank investasi: kecepatan likuidasi aset beracun vs dampak reputasi pasar jangka panjang.",
-    runtime: "107 mnt",
-  },
-  {
-    id: "mov-4",
-    title: "General Magic",
-    year: 2018,
-    genre: "Dokumenter",
-    status: "Watchlist",
-    rating: 8.9,
-    posterUrl: "https://images.unsplash.com/photo-1519389950473-47ba0277781c?auto=format&fit=crop&w=600&q=80",
-    director: "Sarah Kerruish & Matt Maude",
-    platform: "Apple TV+",
-    takeaway: "Kisah tim perintis yang menciptakan konsep smartphone dan touchscreen di Silicon Valley sebelum kesiapan infrastruktur telekomunikasi global.",
-    runtime: "93 mnt",
-  },
-  {
-    id: "mov-5",
-    title: "Air: Courting a Legend",
-    year: 2023,
-    genre: "Biografi",
-    status: "Sedang Ditonton",
-    rating: 8.5,
-    posterUrl: "https://images.unsplash.com/photo-1542291026-7eec264c27ff?auto=format&fit=crop&w=600&q=80",
-    director: "Ben Affleck",
-    platform: "Prime Video",
-    takeaway: "Strategi negosiasi revenue-sharing radikal yang mendisrupsi model endorsement konvensional dan merevolusi pasar ritel olahraga.",
-    runtime: "112 mnt",
-  },
-  {
-    id: "mov-6",
-    title: "Blackberry",
-    year: 2023,
-    genre: "Teknologi",
-    status: "Watchlist",
-    rating: 8.4,
-    posterUrl: "https://images.unsplash.com/photo-1512941937669-90a1b58e7e9c?auto=format&fit=crop&w=600&q=80",
-    director: "Matt Johnson",
-    platform: "Netflix",
-    takeaway: "Pelajaran tentang innovator's dilemma: kepuasan pasar monopoli keyboard fisik dan kegagalan mengantisipasi pergeseran ke layar sentuh penuh.",
-    runtime: "120 mnt",
-  },
-];
+const INITIAL_MOVIES: MovieItem[] = [];
 
 export function MoviesView() {
-  const [movies, setMovies] = useState<MovieItem[]>(() => {
-    try {
-      const saved = localStorage.getItem("aio_movies_watchlist_v1");
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
-      }
-    } catch {
-      // fallback
-    }
-    return INITIAL_MOVIES;
-  });
+  const [movies, setMovies] = useState<MovieItem[]>(() => loadSanitizedLocalCollection<MovieItem>("aio_movies_watchlist_v1", LEGACY_CREATIVE_WORKSPACE_SEED_FINGERPRINTS.movies));
 
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedGenre, setSelectedGenre] = useState<string>("Semua");

@@ -455,7 +455,9 @@ export function StatisticsApp() {
               <div>
                 <span className="text-[10px] uppercase font-bold text-emerald-400">Executive Brief</span>
                 <h2 className="text-xl font-bold text-white mt-1">Ecosystem Operational Snapshot</h2>
-                <div className="text-xs text-muted-foreground mt-1">Generated for: PT Nusantara Digital Workspace • Date: 2026-09-24</div>
+                <div className="text-xs text-muted-foreground mt-1">
+                  Generated for: Workspace Lokal • Date: {new Date().toISOString().slice(0, 10)}
+                </div>
               </div>
 
               <button

@@ -1,6 +1,8 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { createWorkspaceStorage } from "../../core/persistStorage";
+import { filterExactSeedRecords } from "../../core/legacySeed";
+import { LEGACY_WORKFLOW_SEED_FINGERPRINTS } from "./legacySeedFingerprints";
 import {
   WorkflowDefinition,
   Stage,
@@ -126,101 +128,7 @@ const INITIAL_DEFINITIONS: WorkflowDefinition[] = [
   },
 ];
 
-const INITIAL_INSTANCES: WorkflowInstance[] = [
-  {
-    id: "wf-inst-1",
-    workflowDefinitionId: "wf-def-review",
-    workflowName: "2-Stage Deliverable Review & Legal Sign-off",
-    entityType: "deliverable",
-    entityId: "deliv-01",
-    entityTitle: "Client Portal Security & RBAC Architecture",
-    currentStageId: "stg-legal",
-    startedAt: "2026-09-18T10:00:00Z",
-    status: "active",
-    history: [
-      {
-        id: "h-1",
-        workflowInstanceId: "wf-inst-1",
-        fromStageId: "stg-draft",
-        toStageId: "stg-peer",
-        transitionId: "tr-1",
-        transitionLabel: "Submit to Peer Review",
-        performedBy: "Andi Pratama",
-        performedAt: "2026-09-18T10:00:00Z",
-        note: "Submitted first draft package with file attachments.",
-        durationMinutes: 120,
-      },
-      {
-        id: "h-2",
-        workflowInstanceId: "wf-inst-1",
-        fromStageId: "stg-peer",
-        toStageId: "stg-legal",
-        transitionId: "tr-2",
-        transitionLabel: "Peer Sign-off",
-        performedBy: "Dhia Ramadhan",
-        performedAt: "2026-09-20T14:00:00Z",
-        note: "Peer review passed. Security controls verified.",
-        durationMinutes: 3120,
-      },
-    ],
-  },
-  {
-    id: "wf-inst-2",
-    workflowDefinitionId: "wf-def-review",
-    workflowName: "2-Stage Deliverable Review & Legal Sign-off",
-    entityType: "deliverable",
-    entityId: "deliv-02",
-    entityTitle: "Brand Asset Kit & Marketing Design System",
-    currentStageId: "stg-approved",
-    startedAt: "2026-09-15T09:00:00Z",
-    completedAt: "2026-09-23T11:00:00Z",
-    status: "completed",
-    history: [
-      {
-        id: "h-21",
-        workflowInstanceId: "wf-inst-2",
-        fromStageId: "stg-draft",
-        toStageId: "stg-peer",
-        transitionId: "tr-1",
-        transitionLabel: "Submit to Peer Review",
-        performedBy: "Siti Rahma",
-        performedAt: "2026-09-15T09:00:00Z",
-      },
-      {
-        id: "h-22",
-        workflowInstanceId: "wf-inst-2",
-        fromStageId: "stg-peer",
-        toStageId: "stg-legal",
-        transitionId: "tr-2",
-        transitionLabel: "Peer Sign-off",
-        performedBy: "Andi Pratama",
-        performedAt: "2026-09-21T10:00:00Z",
-      },
-      {
-        id: "h-23",
-        workflowInstanceId: "wf-inst-2",
-        fromStageId: "stg-legal",
-        toStageId: "stg-approved",
-        transitionId: "tr-4",
-        transitionLabel: "Final Legal Sign-off",
-        performedBy: "Pak Hendra (Legal)",
-        performedAt: "2026-09-23T11:00:00Z",
-      },
-    ],
-  },
-  {
-    id: "wf-inst-3",
-    workflowDefinitionId: "wf-def-bug",
-    workflowName: "Engineering Bug Triage & Fix Workflow",
-    entityType: "task",
-    entityId: "task-902",
-    entityTitle: "Fix Safari Date Parsing in Timeline View",
-    currentStageId: "stg-triage",
-    startedAt: "2026-09-22T08:00:00Z", // Breach SLA: 12h
-    status: "active",
-    history: [],
-  },
-];
+const INITIAL_INSTANCES: WorkflowInstance[] = [];
 
 export const useWorkflowStore = create<WorkflowStore>()(
   persist(
@@ -228,7 +136,7 @@ export const useWorkflowStore = create<WorkflowStore>()(
       definitions: INITIAL_DEFINITIONS,
       instances: INITIAL_INSTANCES,
       selectedDefinitionId: "wf-def-review",
-      selectedInstanceId: "wf-inst-1",
+      selectedInstanceId: null,
 
       setSelectedDefinitionId: (id) => set({ selectedDefinitionId: id }),
       setSelectedInstanceId: (id) => set({ selectedInstanceId: id }),
@@ -379,6 +287,17 @@ export const useWorkflowStore = create<WorkflowStore>()(
     {
       name: "ecosystem-workflow-manager-storage",
       storage: createWorkspaceStorage(),
+      version: 1,
+      migrate: (persistedState: unknown) => {
+        const state = (persistedState || {}) as Partial<WorkflowStore>;
+        const nextInstances = filterExactSeedRecords(Array.isArray(state.instances) ? state.instances : [], LEGACY_WORKFLOW_SEED_FINGERPRINTS.instances);
+        const hasSelected = nextInstances.some((i) => i.id === state.selectedInstanceId);
+        return {
+          ...state,
+          instances: nextInstances,
+          selectedInstanceId: hasSelected ? (state.selectedInstanceId ?? null) : null,
+        } as WorkflowStore;
+      },
     }
   )
 );
